@@ -1,0 +1,20 @@
+"""Health check endpoint."""
+
+from fastapi import APIRouter, Depends
+
+from app.core.config import Settings, get_settings
+
+router = APIRouter(prefix="/api", tags=["Health"])
+
+
+@router.get("/health")
+async def health_check(settings: Settings = Depends(get_settings)) -> dict:
+    """Return API status without exposing secrets."""
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "version": settings.app_version,
+        "environment": settings.app_env,
+        "ai_configured": settings.gemini_configured,
+        "model": settings.gemini_model if settings.gemini_configured else None,
+    }
