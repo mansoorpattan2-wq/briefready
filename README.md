@@ -4,6 +4,9 @@
 
 > Understand the request. Expose the gaps. Align before you build.
 
+- **Live Demo:** https://briefready-indol-seven.vercel.app
+- **GitHub Repository:** https://github.com/mansoorpattan2-wq/briefready
+
 BriefReady is an AI-powered project requirements intelligence platform built for **CodeUnited India 2026 — Round 2**. It transforms informal client project requests into structured, evidence-verified, editable project briefs so developers, freelancers, and small teams align on scope before writing a single line of code.
 
 ---
