@@ -1,7 +1,7 @@
 """Provider-independent structured LLM adapter protocol and typed error hierarchy."""
 
 from dataclasses import dataclass
-from typing import Protocol, Type, TypeVar
+from typing import Protocol, Tuple, Type, TypeVar
 
 from pydantic import BaseModel
 
@@ -87,10 +87,6 @@ class StructuredLLMAdapter(Protocol):
         user_prompt: str,
         response_schema: Type[T],
         temperature: float = 0.0,
-    ) -> TupleResult:  # type: ignore[name-defined]
+    ) -> Tuple[T, str]:
         """Generate and validate structured output conforming to `response_schema`."""
         ...
-
-
-# Re-export alias cleanly so callers get strict generic typing without runtime overhead
-TupleResult = tuple[T, str]  # (validated_pydantic_model, model_name_used)
