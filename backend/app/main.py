@@ -1,4 +1,4 @@
-"""FastAPI entrypoint for BriefReady backend."""
+"""FastAPI entrypoint for BriefReady 2.0 backend."""
 
 from contextlib import asynccontextmanager
 
@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.core.logging import get_logger, setup_logging
-from app.routes import analysis, examples, export, health
+from app.routes import analysis, benchmark, examples, export, health
 
 settings = get_settings()
 setup_logging(settings.log_level)
@@ -34,8 +34,8 @@ app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description=(
-        "AI-powered project requirements intelligence platform API. "
-        "Turns vague project requests into evidence-backed, editable briefs."
+        "Evidence-driven project requirements intelligence platform API. "
+        "Separates confirmed specifications, ambiguities, missing gaps, and contradictions."
     ),
     lifespan=lifespan,
     docs_url="/api/docs",
@@ -49,13 +49,21 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Accept"],
-    expose_headers=["Content-Disposition"],
+    expose_headers=["Content-Disposition", "Retry-After"],
 )
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
 
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(_request: Request, exc: RequestValidationError):
-    """Return clean validation error messages without internal tracebacks."""
     messages = []
     for err in exc.errors():
         loc = ".".join(str(part) for part in err.get("loc", []) if part != "body")
@@ -67,7 +75,6 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(_request: Request, exc: Exception):
-    """Prevent accidental leakage of stack traces or secrets."""
     logger.error("Unhandled server error: %s", type(exc).__name__)
     return JSONResponse(
         status_code=500,
@@ -79,6 +86,7 @@ app.include_router(health.router)
 app.include_router(examples.router)
 app.include_router(analysis.router)
 app.include_router(export.router)
+app.include_router(benchmark.router)
 
 
 @app.get("/", tags=["Root"])

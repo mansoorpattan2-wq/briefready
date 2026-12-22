@@ -2,6 +2,8 @@ import axios, { AxiosError } from "axios";
 
 import type {
   AnalysisResponse,
+  AnsweredQuestionInput,
+  BenchmarkReport,
   ExampleRequestItem,
   HealthResponse,
   PdfExportPayload,
@@ -13,7 +15,7 @@ export const API_BASE_URL = rawBaseUrl.trim().replace(/\/+$/, "");
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 65000,
+  timeout: 70000,
   headers: {
     "Content-Type": "application/json",
   },
@@ -50,6 +52,11 @@ export async function fetchExamples(): Promise<ExampleRequestItem[]> {
   return data;
 }
 
+export async function fetchBenchmark(): Promise<BenchmarkReport> {
+  const { data } = await apiClient.get<BenchmarkReport>("/api/benchmark");
+  return data;
+}
+
 export async function analyzeRequest(
   projectRequest: string
 ): Promise<AnalysisResponse> {
@@ -59,17 +66,23 @@ export async function analyzeRequest(
   return data;
 }
 
-export async function downloadBriefPdf(payload: PdfExportPayload): Promise<string> {
-  const response = await apiClient.post<Blob>("/api/export/pdf", payload, {
-    responseType: "blob",
-  });
-
-  const filename = extractFilenameFromDisposition(
-    response.headers["content-disposition"] as string | undefined,
-    "briefready-project-brief.pdf"
+export async function reanalyzeWithClarifications(
+  originalRequest: string,
+  answeredQuestions: AnsweredQuestionInput[],
+  previousAnalysisId?: string
+): Promise<AnalysisResponse> {
+  const { data } = await apiClient.post<AnalysisResponse>(
+    "/api/analyze/clarify",
+    {
+      original_request: originalRequest,
+      answered_questions: answeredQuestions,
+      previous_analysis_id: previousAnalysisId ?? null,
+    }
   );
+  return data;
+}
 
-  const blob = new Blob([response.data], { type: "application/pdf" });
+function triggerDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -78,6 +91,28 @@ export async function downloadBriefPdf(payload: PdfExportPayload): Promise<strin
   link.click();
   document.body.removeChild(link);
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
+export async function downloadBriefPdf(payload: PdfExportPayload): Promise<string> {
+  const response = await apiClient.post<Blob>("/api/export/pdf", payload, {
+    responseType: "blob",
+  });
+  const filename = extractFilenameFromDisposition(
+    response.headers["content-disposition"] as string | undefined,
+    "briefready-project-brief.pdf"
+  );
+  triggerDownload(new Blob([response.data], { type: "application/pdf" }), filename);
+  return filename;
+}
+
+export async function downloadBriefJson(payload: PdfExportPayload): Promise<string> {
+  const response = await apiClient.post<Blob>("/api/export/json", payload, {
+    responseType: "blob",
+  });
+  const filename = extractFilenameFromDisposition(
+    response.headers["content-disposition"] as string | undefined,
+    "briefready-project-brief.json"
+  );
+  triggerDownload(new Blob([response.data], { type: "application/json" }), filename);
   return filename;
 }

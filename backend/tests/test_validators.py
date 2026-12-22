@@ -113,12 +113,15 @@ def test_response_validator_rejects_fabricated_confirmed_and_deduplicates():
         ],
         brief=RawBriefDraft(
             title="Clothing Website",
-            overview="Overview.",
+            executive_summary="Overview.",
+            business_objective="To be confirmed",
+            target_audience="To be confirmed",
             objectives=[],
-            scope="Scope.",
+            confirmed_scope="Scope.",
             features=["Product details"],
             constraints=[],
             timeline="quickly",
+            budget="To be confirmed",
             responsibilities=[],
             dependencies=[],
         ),
@@ -140,18 +143,19 @@ def test_response_validator_rejects_fabricated_confirmed_and_deduplicates():
     assert result.questions[0].priority == Priority.CRITICAL
     assert result.questions[0].question.endswith("?")
     assert result.questions[1].priority == Priority.OPTIONAL
-    # Unverified confirmed deliverable downgraded to suggested_tbc
+    # Unverified confirmed deliverable downgraded to to_be_confirmed
     assert result.deliverables[0].status == DeliverableStatus.CONFIRMED
-    assert result.deliverables[1].status == DeliverableStatus.SUGGESTED_TBC
+    assert result.deliverables[1].status == DeliverableStatus.TO_BE_CONFIRMED
     assert result.deliverables[1].source_phrase is None
     # Vague timeline forced to "To be confirmed"
     assert result.brief.timeline == "To be confirmed"
-    # Summary matches exact counts
+    # Summary matches exact counts (2 rejected + 1 downgraded deliverable)
     assert result.summary.confirmed_count == 1
     assert result.summary.unclear_count == 1
     assert result.summary.missing_count == 1
     assert result.summary.deliverables_count == 2
     assert result.summary.confirmed_deliverables_count == 1
     assert result.summary.suggested_deliverables_count == 1
-    assert result.summary.rejected_evidence_count == 3
+    assert result.summary.rejected_evidence_count == 2
+    assert result.summary.downgraded_evidence_count == 1
     assert result.summary.warnings_count == len(result.warnings)

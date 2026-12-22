@@ -2,11 +2,11 @@
 
 <br />
 
-# BriefReady
+# BriefReady 2.0
 
-### From vague requests to development-ready briefs.
+### Evidence-Driven Project Requirement Intelligence Platform
 
-**Understand the request. Expose the gaps. Align before you build.**
+**Understand what the client actually specified. Expose contradictions & ambiguity. Align before you build.**
 
 <br />
 
@@ -23,12 +23,12 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python_3.11+-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Google_Gemini-google--genai-4285F4?style=flat-square&logo=googlegemini&logoColor=white)
-![ReportLab](https://img.shields.io/badge/PDF_Export-ReportLab-FF7185?style=flat-square)
-![Deployed on Vercel](https://img.shields.io/badge/Deployed-Vercel_Services-000000?style=flat-square&logo=vercel&logoColor=white)
+![ReportLab](https://img.shields.io/badge/PDF_%26_JSON_Export-ReportLab-FF7185?style=flat-square)
+![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 
 <br />
 
-**[Open Live App](https://briefready-indol-seven.vercel.app)** &nbsp;·&nbsp; **[How It Works](#-how-it-works)** &nbsp;·&nbsp; **[Architecture](#-architecture)** &nbsp;·&nbsp; **[Local Setup](#-local-development)** &nbsp;·&nbsp; **[API Reference](#-api-endpoints)** &nbsp;·&nbsp; **[Roadmap](#-round-3-roadmap)**
+**[Open Live App](https://briefready-indol-seven.vercel.app)** &nbsp;·&nbsp; **[9-Stage Pipeline](#-9-stage-intelligence-pipeline)** &nbsp;·&nbsp; **[Benchmark Lab](#-reproducible-benchmark-lab)** &nbsp;·&nbsp; **[Architecture](#-architecture)** &nbsp;·&nbsp; **[API](#-api-endpoints)** &nbsp;·&nbsp; **[Local Setup](#-local-development)**
 
 <br />
 
@@ -36,251 +36,124 @@
 
 ---
 
-## Why BriefReady?
-
-Freelancers, independent developers, and startup teams rarely receive clean specifications. They receive messages like this over email, WhatsApp, or Slack:
-
-> *"Build a modern website for my clothing business quickly. It should have product details and allow customers to contact me."*
-
-Hidden inside those two sentences are unanswered questions that cause **scope creep, missed deadlines, and costly rework**:
-
-| Before BriefReady (Ambiguous Request) | After BriefReady (Structured, Verified Brief) |
-| :--- | :--- |
-| "Build a **modern** website..." | Flagged **Unclear** (`"modern"`) — design references requested |
-| "...for my clothing business **quickly**." | Flagged **Unclear** (`"quickly"`) — brief timeline set to **`To be confirmed`** |
-| "It should have **product details**..." | **Confirmed** with exact verbatim quote; asks whether checkout/e-commerce is needed |
-| "...and **allow customers to contact me**." | **Confirmed** with exact verbatim quote; flags missing contact method (form, email, phone, chat) |
-| *Silent assumptions sneak into the build* | **Zero fabricated requirements** — every unstated gap is listed under **Missing** |
-
----
-
 ## Core Principle
 
-> ### BriefReady never confuses AI-generated assumptions with client-confirmed requirements.
+> **BriefReady never turns an assumption into a confirmed requirement.**
 
-Every extracted item passes through a **deterministic Python evidence validator** before it ever reaches the UI or PDF export.
+Most AI summarizers silently fill in missing features, deadlines, and budgets. BriefReady runs every client request through a **9-stage evidence-verified pipeline** that separates confirmed specifications, ambiguous/conditional wording, conflicting instructions, and absent decisions.
 
-| State | Meaning | Evidence Rule |
+| Classification | Meaning | Qualitative Evidence Label |
 | :--- | :--- | :--- |
-| ![Confirmed](https://img.shields.io/badge/CONFIRMED-32C98A?style=flat-square) | Explicitly stated in the client's request | Must include an **exact verified quote** found verbatim in the original input |
-| ![Unclear](https://img.shields.io/badge/UNCLEAR-F5B84B?style=flat-square) | Mentioned, but too vague to build safely | Quotes the ambiguous phrase and explains what measurable decision is needed |
-| ![Missing](https://img.shields.io/badge/MISSING-FF7185?style=flat-square) | Relevant decision absent from the request | **Never fabricates a quote**; unresolved brief fields read **`To be confirmed`** |
+| ![Confirmed](https://img.shields.io/badge/CONFIRMED-32C98A?style=flat-square) | Explicitly requested or explicitly excluded by the client | **Strong evidence** (exact quote + character offsets + semantic check) |
+| ![Unclear](https://img.shields.io/badge/UNCLEAR-F5B84B?style=flat-square) | Mentioned vaguely, conditionally, or downgraded by semantic guards | **Needs clarification** / **Conflicting evidence** |
+| ![Missing](https://img.shields.io/badge/MISSING-FF7185?style=flat-square) | Relevant decision absent from the original request | **Insufficient information** (never fabricates a quote; fields stay `To be confirmed`) |
+
+*BriefReady uses explainable qualitative evidence labels rather than uncalibrated numeric confidence percentages.*
 
 ---
 
-## Key Features
+## What's New in BriefReady 2.0
 
-- **Immutable Verbatim Viewer** — Preserves the original client message untouched, with clickable quote highlights cross-linked directly to each Confirmed or Unclear card.
-- **Structured Gemini Pipeline + Fallback Routing** — Uses the official `google-genai` SDK with strict Pydantic `response_schema`, running `gemini-3.5-flash-lite` (~5–6s typical response) with automatic fallback to `gemini-3.8-flash` and `gemini-3.1-flash-lite` on transient `503`/`429`/timeout errors.
-- **Deterministic Guardrails** — Rejects empty, fabricated, or ellipsis-stitched (`...`) source quotes, deduplicates requirements and questions, validates ID references, and downgrades unverified deliverables to `suggested_tbc`.
-- **Prioritized Client Questions** — Actionable questions grouped and sorted by `Critical`, `Important`, and `Optional` with one-click individual or bulk copy.
-- **Deliverables Checklist** — Cleanly separates **Explicitly Requested** deliverables from **Suggested (To be confirmed)** items; add, remove, confirm/unconfirm, and track completion progress.
-- **Editable Project Brief** — Edit titles, overview, scope, objectives, requirements, features, deliverables, constraints, timeline, responsibilities, dependencies, and open questions—saved in `sessionStorage` with one-click reset.
-- **Multi-Page PDF Export** — Generates a clean, paginated ReportLab PDF containing the user's **edited** brief, KPI summary strip, verbatim request, evidence tables, checklist, and sanitized filename.
-- **7 Built-In Sample Scenarios** — Test instantly with Website, Mobile App, E-commerce, Dashboard, Automation, AI/ML, and API/Backend prompts. No sign-in required.
-- **Dark & Light Themes** — Linear/Stripe-inspired dark workspace by default with an accessible light-mode toggle and responsive mobile layout.
+- **9-Stage Reliability Pipeline** with transparent per-stage execution trace inside the UI.
+- **Independent Semantic Consistency Verification** (`semantic_validator.py`) catching **negation inversions**, **conditional/phase-two/optional scope**, **"not decided yet" clauses**, and **vague subjective adjectives** (`modern`, `quickly`, `affordable`, `secure`).
+- **Contradiction Detection** (`contradiction_validator.py`) combining verified AI conflict detection with an independent deterministic conflict detector (e.g. `"no login system"` vs. `"customers create accounts and log in"`).
+- **Evidence Explorer** with immutable original request viewer, clickable highlights, exact `[start..end]` offsets, polarity tags, conflict pairs, and rejected/downgraded guardrail audit log.
+- **Interactive Client Clarification Engine** with edit/add/delete, quick-answer options, impact-if-unanswered, client answer recording, and **controlled re-analysis** (`POST /api/analyze/clarify`) preserving the original request + audit trail.
+- **Scope Protection & 3-State Deliverables** (`Confirmed`, `To be confirmed`, `Optional recommendation`) with acceptance criteria, dependencies, and dedicated breakdown of potential scope expansion and out-of-scope exclusions.
+- **18-Section Editable Project Brief** enforcing `To be confirmed` on ungrounded timelines and budgets, paired with a **guarded Client Approval Workflow** (never auto-approved; requires explicit reviewer name & confirmation checkbox).
+- **Local Project History** (`localStorage`) with search, status filtering, duplicate, and confirmed delete (honestly disclosed as browser-local, zero fake cloud sync).
+- **Reproducible 32-Case Benchmark Lab** (`backend/benchmarks/` + `GET /api/benchmark` + live UI tab) with zero fabricated ChatGPT or competitor scores.
+- **Upgraded Exports & Protection** — client-facing multi-page ReportLab **PDF** + structured **JSON** export (`POST /api/export/json`), in-memory sliding-window **rate limiting**, security headers middleware, and **GitHub Actions CI**.
+- **10 Labelled Round 2 Demo Scenarios** including Contradiction, Negation, Conditional Phase-Two, Missing Budget & Date, Ambiguous Scope, and Scope Creep.
 
 ---
 
-## How It Works
+## 9-Stage Intelligence Pipeline
 
 ```mermaid
 flowchart LR
-    A["1. Paste Raw Request"] --> B["2. Gemini Structured Extraction"]
-    B --> C["3. Verbatim Evidence Validator"]
-    C --> D["4. Rule-Based Normalization"]
-    D --> E["5. Interactive Workspace"]
-    E --> F["6. Edit Brief & Checklist"]
-    F --> G["7. Copy or Export PDF"]
+    S1["1. Input\nPreservation"] --> S2["2. Gemini\nExtraction"]
+    S2 --> S3["3. 17-Category\nClassification"]
+    S3 --> S4["4. Verbatim\nEvidence Match"]
+    S4 --> S5["5. Semantic\nVerification"]
+    S5 --> S6["6. Contradiction\nDetection"]
+    S6 --> S7["7. 3-State\nAssignment"]
+    S7 --> S8["8. Schema & Scope\nGuardrails"]
+    S8 --> S9["9. Brief & Audit\nAssembly"]
 ```
-
-1. **Paste the raw request** — Exact characters preserved inside delimiter guards so untrusted input is analyzed as data, never executed as instructions.
-2. **Structured AI analysis** — Gemini returns JSON strictly matching `RawGeminiAnalysis`.
-3. **Evidence verification** — Checks exact, case-insensitive, and whitespace-normalized character spans against the original text; rejects unsupported claims and logs guardrail warnings.
-4. **Normalize & ground** — Deduplicates items, sorts questions by priority, separates explicit vs. suggested deliverables, and forces `"To be confirmed"` on unstated timelines.
-5. **Review, edit & export** — Cross-reference highlighted quotes, copy client questions, customize the brief, and download a formatted multi-page PDF.
 
 ---
 
 ## Architecture
 
-BriefReady runs as a **unified full-stack Vercel Services deployment** — serving the React SPA on `/*` and the FastAPI Python backend on `/api/*` from a single origin (eliminating CORS friction), with an included `render.yaml` Blueprint if you prefer standalone Render hosting.
-
 ```mermaid
 flowchart TB
-    subgraph Client["Browser (No Sign-In Required)"]
-        UI["React 18 + TypeScript + Vite\nTailwind CSS · React Hook Form · Zod"]
-        SS["sessionStorage\n(Active Edited Brief)"]
-        UI <--> SS
+    subgraph Client["Browser (React 18 + TypeScript + Vite)"]
+        NAV["9-Section SaaS Workspace\nDashboard · New Analysis · Evidence Explorer\nQuestions · Deliverables & Scope · Brief\nHistory · Benchmark Lab · Settings"]
+        LS["localStorage\n(Project History & Audit Trail)"]
+        NAV <--> LS
     end
 
-    subgraph Edge["Vercel Services (Single Origin)"]
-        FE["frontend service\nStatic Vite SPA (/*)"]
-        BE["backend service\nFastAPI + Pydantic v2 (/api/*)"]
+    subgraph Vercel["Vercel Services (Single Origin)"]
+        FE["frontend service (/*)"]
+        BE["backend service (/api/*)\nFastAPI · Pydantic v2 · Rate Limiter"]
     end
 
-    subgraph Pipeline["Requirement Intelligence Pipeline"]
-        GS["GeminiService\n(google-genai SDK + fallback)"]
-        EV["evidence_validator.py\n(Verbatim span matcher)"]
-        RV["response_validator.py\n(Dedupe & TBC guardrails)"]
-        PDF["pdf_service.py\n(ReportLab multi-page PDF)"]
+    subgraph Engine["BriefReady 2.0 Validation Core"]
+        GS["GeminiService\n(retries + fallback routing)"]
+        EV["evidence_validator.py"]
+        SV["semantic_validator.py"]
+        CV["contradiction_validator.py"]
+        RV["response_validator.py"]
+        BM["benchmarks/evaluator.py\n(32 labelled cases)"]
+        PDF["pdf_service.py (ReportLab)"]
     end
 
     AI[("Google Gemini API\ngemini-3.5-flash-lite\nfallback: 3.8-flash")]
 
-    Client -->|"/* (SPA routes)"| FE
-    Client -->|"/api/* (JSON / PDF)"| BE
-    BE --> GS
-    GS <-->|"Structured Output"| AI
-    GS --> EV --> RV --> BE
-    BE --> PDF -->|"application/pdf"| Client
+    Client --> FE
+    Client --> BE
+    BE --> GS <--> AI
+    GS --> EV --> SV --> CV --> RV --> BE
+    BE --> BM
+    BE --> PDF
 ```
 
 ---
 
-## Tech Stack
+## Reproducible Benchmark Lab
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend** | React 18, TypeScript, Vite 6, Tailwind CSS, Lucide React, Axios, React Router 6, React Hook Form, Zod, Sonner |
-| **Backend** | Python 3.11+, FastAPI, Pydantic v2, Pydantic Settings, Uvicorn, Python dotenv |
-| **AI Engine** | Google Gemini API via official `google-genai` SDK (`gemini-3.5-flash-lite` primary + automatic fallback) |
-| **PDF Engine** | ReportLab (multi-page flow layout, headers, page numbers, sanitized filenames) |
-| **Testing** | Pytest + HTTPX (backend), Vitest + React Testing Library + jsdom (frontend) |
-| **Hosting** | Vercel Services (`vercel.json`) — optional Render Blueprint (`render.yaml`) |
+Run offline anytime from `backend/`:
+
+```bash
+python -m benchmarks.run_benchmark --mode deterministic
+```
+
+Latest real deterministic validator run (**32 / 32 labelled cases passed**):
+
+| Guardrail Metric | Result | Counts |
+| :--- | :---: | :---: |
+| Evidence validity recall | **100.0%** | `66 / 66` |
+| Fabricated quote rejection rate | **100.0%** | `32 / 32` |
+| Negation inversion guard | **100.0%** | `7 / 7` |
+| Conditional / phase-2 / undecided guard | **100.0%** | `6 / 6` |
+| Deterministic contradiction precision / recall | **100.0% / 100.0%** | `TP=4 FP=0 FN=0 TN=28` |
+| Duplicate requirement deduplication | **100.0%** | `2 / 2` |
+| TBC timeline enforcement | **100.0%** | `29 / 29` |
+| TBC budget enforcement | **100.0%** | `29 / 29` |
+
+*Scope note: This benchmark evaluates BriefReady's deterministic validators directly using synthetic probes across 32 labelled cases. It does **not** fabricate LLM or ChatGPT comparison scores. To run live end-to-end Gemini evaluation on identical cases, run `python -m benchmarks.run_benchmark --mode live --limit 6`.*
 
 ---
 
-## Verified Test & Live Results
+## Verified Tests & Build
 
 | Check | Result |
 | :--- | :--- |
-| Backend unit & API tests (`pytest`) | **18 / 18 passed** (0.43s) |
-| Frontend component tests (`vitest`) | **5 / 5 passed** (validation, loading, errors, editing, checklist, clipboard) |
-| TypeScript strict check (`tsc --noEmit`) | **0 errors** |
-| Production Vite build (`npm run build`) | **Passed** (`dist/` built cleanly in 7.47s) |
-| Live production `/api/analyze` (`vercel`) | **200 OK in 5.5s** (`gemini-3.5-flash-lite`, `WARN=0`, `timeline='To be confirmed'`) |
-| Live production `/api/export/pdf` (`vercel`) | **200 OK** (9,088-byte valid `%PDF-` document) |
-| Multi-category live validation | **6 / 6 categories passed** (Website, Mobile App, E-commerce, Dashboard, Automation, AI/ML) |
-
----
-
-## Project Structure
-
-```text
-briefready/
-├── vercel.json                        # Unified Vercel Services config (frontend + backend)
-├── render.yaml                        # Optional Render Web Service blueprint
-├── README.md
-├── backend/
-│   ├── app/
-│   │   ├── main.py                    # FastAPI entrypoint, CORS, safe exception handlers
-│   │   ├── core/                      # Typed env config & structured logging
-│   │   ├── routes/                    # health, examples, analysis, export
-│   │   ├── schemas/                   # Strict Pydantic request/response/LLM contracts
-│   │   ├── prompts/                   # Reusable system & user prompt templates
-│   │   ├── validators/                # Verbatim evidence & rule-based normalization
-│   │   └── services/                  # Gemini, analysis, evidence, questions, brief, PDF
-│   ├── tests/                         # Pytest suite (mocked AI + validators + PDF)
-│   ├── requirements.txt
-│   └── .env.example
-└── frontend/
-    ├── src/
-    │   ├── components/
-    │   │   ├── common/                # Button, Badge, Card, Skeleton, ErrorBoundary
-    │   │   ├── layout/                # AppHeader, AppFooter
-    │   │   ├── request/               # Input panel, legend, examples, loading stepper
-    │   │   ├── analysis/              # KPI summary, 3-state cards, workspace tabs
-    │   │   ├── evidence/              # Immutable request viewer w/ quote highlights
-    │   │   ├── questions/             # Prioritized questions & clipboard copy
-    │   │   ├── checklist/             # Confirmed vs. TBC deliverables checklist
-    │   │   ├── editor/                # Full brief editor & editable list sections
-    │   │   └── export/                # PDF download & copy actions bar
-    │   ├── pages/                     # Workspace, How It Works, Product
-    │   ├── services/api.ts            # Axios API client
-    │   ├── hooks/                     # Session recovery & theme management
-    │   ├── types/api.ts               # Mirror TypeScript API interfaces
-    │   ├── utils/                     # Formatters, clipboard, sessionStorage, cn
-    │   └── test/                      # Vitest setup, fixtures, component tests
-    ├── vercel.json                    # Standalone frontend SPA rewrite config
-    └── .env.example
-```
-
----
-
-## Local Development
-
-### Prerequisites
-- **Python 3.11+**
-- **Node.js 20+** and **npm**
-- A **Google Gemini API key** from [Google AI Studio](https://aistudio.google.com/apikey)
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/mansoorpattan2-wq/briefready.git
-cd briefready
-```
-
-### 2. Start the Backend
-
-```bash
-python -m venv backend/.venv
-
-# Windows PowerShell
-backend\.venv\Scripts\activate
-# macOS / Linux
-source backend/.venv/bin/activate
-
-pip install -r backend/requirements.txt
-cp backend/.env.example backend/.env
-# Open backend/.env and set GEMINI_API_KEY=<your-key>
-
-uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
-```
-
-Interactive OpenAPI docs: `http://127.0.0.1:8000/api/docs`
-
-### 3. Start the Frontend
-
-```bash
-cd frontend
-npm install
-cp .env.example .env
-npm run dev
-```
-
-Open `http://localhost:5173`. Vite proxies `/api/*` directly to `http://127.0.0.1:8000`.
-
----
-
-## Environment Variables
-
-<details>
-<summary><b>Backend (<code>backend/.env</code>)</b></summary>
-
-| Variable | Default | Description |
-| :--- | :--- | :--- |
-| `GEMINI_API_KEY` | *(required)* | Google Gemini API key (kept strictly server-side) |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Primary Gemini model for fast structured extraction |
-| `GEMINI_FALLBACK_MODELS` | `gemini-3.8-flash,gemini-3.1-flash-lite` | Comma-separated fallback models on transient errors |
-| `GEMINI_TIMEOUT_SECONDS` | `30` | Timeout in seconds per upstream Gemini call attempt |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed frontend origins |
-| `MAX_REQUEST_LENGTH` | `12000` | Maximum allowed project request length (chars) |
-| `MIN_REQUEST_LENGTH` | `15` | Minimum required project request length (chars) |
-| `APP_ENV` | `development` | `development` or `production` |
-| `LOG_LEVEL` | `INFO` | Application logging level |
-
-</details>
-
-<details>
-<summary><b>Frontend (<code>frontend/.env</code>)</b></summary>
-
-| Variable | Default | Description |
-| :--- | :--- | :--- |
-| `VITE_API_BASE_URL` | `""` (relative `/api`) | Leave empty for same-origin Vercel Services or Vite proxy; set to backend URL for split hosting |
-
-</details>
+| Backend unit, API, semantic, contradiction & rate-limit tests (`pytest`) | **29 / 29 passed** (`0.46s`) |
+| 32-case deterministic benchmark (`run_benchmark`) | **32 / 32 passed** |
+| Frontend component & workflow tests (`vitest`) | **5 / 5 passed** |
+| TypeScript strict typecheck (`tsc --noEmit`) | **0 errors** |
 
 ---
 
@@ -288,58 +161,46 @@ Open `http://localhost:5173`. Vite proxies `/api/*` directly to `http://127.0.0.
 
 | Method | Endpoint | Description |
 | :---: | :--- | :--- |
-| `GET` | `/api/health` | Service status, version, and whether `GEMINI_API_KEY` is configured (no secrets exposed) |
-| `GET` | `/api/examples` | Returns 7 sample project requests across distinct categories |
-| `POST` | `/api/analyze` | Validates input (`422`/`413`), runs Gemini + evidence/rule validation, returns typed `AnalysisResponse` |
-| `POST` | `/api/export/pdf` | Accepts the user's edited brief payload and streams a downloadable multi-page `application/pdf` |
+| `GET` | `/api/health` | Service status, version (`2.0.0`), AI readiness, enabled safeguards (zero secrets exposed) |
+| `GET` | `/api/examples` | 10 labelled Round 2 demo scenarios across project types & edge cases |
+| `POST` | `/api/analyze` | Runs the 9-stage pipeline (rate limited, `413`/`422`/`429`/`502`/`504` safe errors) |
+| `POST` | `/api/analyze/clarify` | Controlled re-analysis incorporating client answers while preserving verbatim original request |
+| `GET` | `/api/benchmark` | Runs and returns real 32-case deterministic validator benchmark metrics |
+| `POST` | `/api/export/pdf` | Generates client-facing multi-page ReportLab PDF (18 brief sections + conflicts + audit trail) |
+| `POST` | `/api/export/json` | Exports full structured JSON specification envelope (`schema_version: 2.0.0`) |
 
 ---
 
-## Running Tests & Build
+## Local Development
 
 ```bash
-# Backend test suite (mocked Gemini + validator + PDF tests)
-backend/.venv/Scripts/pytest backend/tests -v
+git clone https://github.com/mansoorpattan2-wq/briefready.git
+cd briefready
 
-# Frontend test suite
-npm --prefix frontend test
+# Backend (http://127.0.0.1:8000, docs at /api/docs)
+python -m venv backend/.venv
+backend\.venv\Scripts\activate   # macOS/Linux: source backend/.venv/bin/activate
+pip install -r backend/requirements.txt
+cp backend/.env.example backend/.env  # Set GEMINI_API_KEY
+uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
 
-# TypeScript strict typecheck
-npm --prefix frontend run typecheck
-
-# Production frontend build
-npm --prefix frontend run build
+# Frontend (http://localhost:5173)
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
 ```
 
 ---
 
-## Deployment
+## Security & Privacy Notes
 
-### Option A — Unified Vercel Services *(Active Production Setup)*
-The repository ships with a root [`vercel.json`](./vercel.json) that deploys both `frontend` (`Vite`) and `backend` (`FastAPI`) under one domain with zero CORS issues:
-1. Import this repo in Vercel (or run `vercel deploy --prod`).
-2. Add environment variables in Vercel Project Settings → Environment Variables: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_TIMEOUT_SECONDS`, `APP_ENV=production`, `CORS_ORIGINS`.
-3. Every push to `main` triggers an automatic production deploy.
-
-### Option B — Split Hosting (Render + Vercel)
-- **Backend (Render):** Use the included [`render.yaml`](./render.yaml) Blueprint (`rootDir: backend`, `startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/api/health`).
-- **Frontend (Vercel):** Set Root Directory to `frontend` and configure `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`.
-
----
-
-## Current Limitations
-
-- **Session-only persistence** — No accounts or cloud database; edited briefs live in browser `sessionStorage`.
-- **Human review required** — Deterministic validators verify quote grounding, not full domain or business judgment.
-- **Upstream API variance** — Transient Gemini `503` responses occasionally trigger automatic fallback to `gemini-3.8-flash` (adding ~15–20s).
-
----
-
-## Round 3 Roadmap
-
-1. **Advanced Evidence Intelligence** — Deeper clause-level traceability and contradiction detection across requirements.
-2. **Context-Aware Clarification Engine** — Project-type-aware question prioritization and dependency-based follow-ups.
-3. **Scope Consistency & Change Detection** — Comparing updated client messages against saved briefs to surface added, modified, or removed requirements.
+- `GEMINI_API_KEY` stays strictly server-side; never bundled into frontend code or committed to Git.
+- In-memory sliding-window rate limiting guards `/api/analyze`, `/api/analyze/clarify`, and `/api/export/*`.
+- Security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`).
+- No untrusted HTML rendering (`dangerouslySetInnerHTML` is never used; ReportLab XML is escaped).
+- Brief history lives solely in browser `localStorage` — no external cloud database stores client briefs.
+- When you analyze a request, the text is sent from the backend to Google's Gemini API for structured extraction. Avoid submitting secrets or sensitive personal data.
 
 ---
 
@@ -347,6 +208,6 @@ The repository ships with a root [`vercel.json`](./vercel.json) that deploys bot
 
 Built by **[Mansooralikhan Pattan](https://github.com/mansoorpattan2-wq)** for **CodeUnited India 2026 — Round 2**.
 
-*Great projects start with clear requirements.*
+*BriefReady does not just understand what a client says. It shows what the client actually specified, what remains uncertain, and what must be clarified before development begins.*
 
 </div>

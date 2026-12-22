@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "BriefReady API"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
     app_env: str = Field(default="development")
     log_level: str = Field(default="INFO")
 
@@ -33,6 +33,7 @@ class Settings(BaseSettings):
         default="gemini-3.8-flash,gemini-3.1-flash-lite"
     )
     gemini_timeout_seconds: int = Field(default=30, ge=5, le=180)
+    gemini_max_retries: int = Field(default=2, ge=0, le=4)
 
     # CORS configuration (comma-separated origins)
     cors_origins: str = Field(
@@ -42,6 +43,10 @@ class Settings(BaseSettings):
     # Request limits
     max_request_length: int = Field(default=12000, ge=500, le=50000)
     min_request_length: int = Field(default=15, ge=5, le=200)
+
+    # Rate limiting (sliding window per client IP; in-memory MVP guard)
+    rate_limit_analyze_per_minute: int = Field(default=15, ge=1, le=300)
+    rate_limit_export_per_minute: int = Field(default=30, ge=1, le=300)
 
     @property
     def gemini_fallback_model_list(self) -> List[str]:

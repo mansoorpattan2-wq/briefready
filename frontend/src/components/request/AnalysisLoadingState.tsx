@@ -4,23 +4,27 @@ import { Check, Loader2 } from "lucide-react";
 import { Card } from "@/components/common/Card";
 import { Skeleton } from "@/components/common/Skeleton";
 
-const ANALYSIS_STEPS = [
-  "Parsing project request verbatim",
-  "Extracting confirmed, unclear, and missing items",
-  "Verifying source quotes against original text",
-  "Prioritizing client clarification questions",
-  "Building grounded brief & checklist",
+const PIPELINE_STEPS = [
+  "Stage 1 · Preserving original input verbatim",
+  "Stage 2 · Extracting structured requirements via Gemini",
+  "Stage 3 · Categorizing across 17 requirement areas",
+  "Stage 4 · Matching verbatim evidence & character spans",
+  "Stage 5 · Verifying negation & conditional semantics",
+  "Stage 6 · Detecting conflicting client instructions",
+  "Stage 7 · Assigning Confirmed / Unclear / Missing labels",
+  "Stage 8 · Enforcing timeline, budget & deliverable guards",
+  "Stage 9 · Assembling brief, questions & audit trace",
 ];
 
-export function AnalysisLoadingState() {
+export function AnalysisLoadingState({ label }: { label?: string }) {
   const [stepIndex, setStepIndex] = useState(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
       setStepIndex((prev) =>
-        prev < ANALYSIS_STEPS.length - 1 ? prev + 1 : prev
+        prev < PIPELINE_STEPS.length - 1 ? prev + 1 : prev
       );
-    }, 1800);
+    }, 950);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -32,35 +36,35 @@ export function AnalysisLoadingState() {
         </div>
         <div>
           <h2 className="text-base font-bold text-text-primary">
-            Analyzing project requirements...
+            {label || "Running 9-stage requirement intelligence pipeline..."}
           </h2>
           <p className="text-xs text-text-secondary">
-            Running structured AI extraction and deterministic evidence validation.
+            Every extracted quote is independently verified before entering your brief.
           </p>
         </div>
       </div>
 
-      <div className="space-y-2.5 mb-6">
-        {ANALYSIS_STEPS.map((step, idx) => {
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 mb-6">
+        {PIPELINE_STEPS.map((step, idx) => {
           const isDone = idx < stepIndex;
           const isActive = idx === stepIndex;
           return (
-            <div key={step} className="flex items-center gap-2.5 text-sm">
+            <div key={step} className="flex items-center gap-2 text-xs">
               <span
                 className={
                   isDone
-                    ? "flex h-5 w-5 items-center justify-center rounded-full bg-status-confirmed/20 text-status-confirmed"
+                    ? "flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-status-confirmed/20 text-status-confirmed"
                     : isActive
-                      ? "flex h-5 w-5 items-center justify-center rounded-full bg-accent-cyan/20 text-accent-cyan"
-                      : "flex h-5 w-5 items-center justify-center rounded-full bg-bg-elevated text-text-secondary/50"
+                      ? "flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-accent-cyan/20 text-accent-cyan"
+                      : "flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-bg-elevated text-text-secondary/50"
                 }
               >
                 {isDone ? (
-                  <Check className="h-3 w-3" />
+                  <Check className="h-2.5 w-2.5" />
                 ) : isActive ? (
-                  <span className="h-2 w-2 rounded-full bg-accent-cyan animate-pulse" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent-cyan animate-pulse" />
                 ) : (
-                  <span className="h-1.5 w-1.5 rounded-full bg-text-secondary/40" />
+                  <span className="h-1 w-1 rounded-full bg-text-secondary/40" />
                 )}
               </span>
               <span
@@ -68,7 +72,7 @@ export function AnalysisLoadingState() {
                   isDone
                     ? "text-text-secondary"
                     : isActive
-                      ? "text-text-primary font-medium"
+                      ? "text-text-primary font-semibold"
                       : "text-text-secondary/60"
                 }
               >

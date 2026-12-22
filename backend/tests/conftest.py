@@ -156,12 +156,15 @@ def clothing_raw_analysis() -> RawGeminiAnalysis:
         ],
         brief=RawBriefDraft(
             title="Clothing Business Website",
-            overview="Website for a clothing business featuring product details and customer contact.",
+            executive_summary="Website for a clothing business featuring product details and customer contact.",
+            business_objective="To be confirmed",
+            target_audience="To be confirmed",
             objectives=[],
-            scope="Clothing business website with product details and customer contact. Full page count to be confirmed.",
+            confirmed_scope="Clothing business website with product details and customer contact. Full page count to be confirmed.",
             features=["Product details", "Customer contact functionality"],
             constraints=[],
             timeline="quickly",  # intentionally vague so brief_service must normalize to TBC
+            budget="To be confirmed",
             responsibilities=[],
             dependencies=[],
         ),

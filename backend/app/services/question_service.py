@@ -1,4 +1,4 @@
-"""Question normalization, deduplication, and priority sorting service."""
+"""Question normalization, contradiction linking, deduplication, and priority sorting."""
 
 import re
 from typing import Dict, List, Optional, Set, Tuple
@@ -6,8 +6,10 @@ from typing import Dict, List, Optional, Set, Tuple
 from app.schemas.analysis import RawQuestionItem
 from app.schemas.requirement import (
     ClarificationQuestion,
+    Contradiction,
     MissingInformation,
     Priority,
+    QuestionStatus,
     Requirement,
 )
 
@@ -28,16 +30,20 @@ def normalize_questions(
     confirmed: List[Requirement],
     unclear: List[Requirement],
     missing: List[MissingInformation],
+    contradictions: Optional[List[Contradiction]] = None,
 ) -> Tuple[List[ClarificationQuestion], List[str]]:
     """
-    Deduplicate, validate ID references, sort by priority, and ensure unclear items
-    with suggested questions are represented without duplication.
+    Deduplicate, validate ID references, ensure contradictions have resolution questions,
+    preserve suggested answer options and impact notes, and sort deterministically by priority.
     """
     warnings: List[str] = []
+    contradiction_list = contradictions or []
+
     valid_ids: Set[str] = (
         {r.id for r in confirmed}
         | {r.id for r in unclear}
         | {m.id for m in missing}
+        | {c.id for c in contradiction_list}
     )
 
     seen_keys: Set[str] = set()
@@ -63,20 +69,52 @@ def normalize_questions(
         )
 
         priority = item.priority if isinstance(item.priority, Priority) else Priority.IMPORTANT
+        options = [opt.strip() for opt in (item.suggested_options or []) if opt and opt.strip()][:5]
+        impact = (
+            (item.impact_if_unanswered or "").strip()
+            or "May lead to assumptions, rework, or scope drift during implementation."
+        )
+
         normalized.append(
             ClarificationQuestion(
-                id="",  # assigned after sorting
+                id="",
                 question=q_text,
                 priority=priority,
                 related_requirement_id=related_id,
                 reason=(item.reason or "Clarifies project scope or expectations.").strip(),
+                suggested_options=options,
+                impact_if_unanswered=impact,
+                status=QuestionStatus.OPEN,
             )
         )
 
-    # Sort deterministically by priority (critical -> important -> optional)
+    # Guarantee every verified contradiction produces a CRITICAL question
+    covered_con_ids = {q.related_requirement_id for q in normalized if q.related_requirement_id}
+    for con in contradiction_list:
+        if con.id in covered_con_ids:
+            continue
+        q_text = con.resolution_question.strip()
+        if not q_text.endswith("?"):
+            q_text = f"{q_text}?"
+        key = _question_key(q_text)
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        normalized.append(
+            ClarificationQuestion(
+                id="",
+                question=q_text,
+                priority=Priority.CRITICAL,
+                related_requirement_id=con.id,
+                reason=f"Resolves conflicting instructions on '{con.topic}'.",
+                suggested_options=[],
+                impact_if_unanswered="Building on the wrong conflicting instruction can require major rework.",
+                status=QuestionStatus.OPEN,
+            )
+        )
+
     normalized.sort(key=lambda q: PRIORITY_ORDER.get(q.priority, 1))
 
-    # Reassign clean sequential IDs
     final_questions: List[ClarificationQuestion] = []
     for idx, q in enumerate(normalized, start=1):
         final_questions.append(
@@ -86,6 +124,10 @@ def normalize_questions(
                 priority=q.priority,
                 related_requirement_id=q.related_requirement_id,
                 reason=q.reason,
+                suggested_options=q.suggested_options,
+                impact_if_unanswered=q.impact_if_unanswered,
+                status=q.status,
+                client_answer=q.client_answer,
             )
         )
 

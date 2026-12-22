@@ -1,4 +1,5 @@
 import {
+  APPROVAL_STATUS_TEXT,
   type ClarificationQuestion,
   type Deliverable,
   type ProjectBrief,
@@ -21,33 +22,40 @@ export function formatBriefAsText(
 ): string {
   const sections = [
     `# ${brief.title || TBC_LABEL}`,
+    `Approval Status: ${APPROVAL_STATUS_TEXT[brief.approval_status] ?? brief.approval_status}`,
     "",
     "## Original Request (Verbatim)",
     originalRequest,
     "",
-    "## Project Overview",
-    brief.overview || TBC_LABEL,
+    "## Executive Summary",
+    brief.executive_summary || brief.overview || TBC_LABEL,
     "",
-    "## Business Objectives",
-    formatList(brief.objectives),
+    "## Business Objective",
+    brief.business_objective || TBC_LABEL,
     "",
-    "## Project Scope",
-    brief.scope || TBC_LABEL,
+    "## Target Audience",
+    brief.target_audience || TBC_LABEL,
     "",
-    "## Confirmed Requirements",
-    formatList(brief.confirmed_requirements),
+    "## Confirmed Scope",
+    brief.confirmed_scope || brief.scope || TBC_LABEL,
     "",
-    "## Features",
-    formatList(brief.features),
+    "## Functional Requirements (Confirmed)",
+    formatList(brief.functional_requirements.length ? brief.functional_requirements : brief.confirmed_requirements),
     "",
-    "## Confirmed Deliverables",
-    formatList(brief.deliverables),
-    "",
-    "## Constraints",
-    formatList(brief.constraints),
+    "## Non-Functional Requirements (Confirmed)",
+    formatList(brief.non_functional_requirements),
     "",
     "## Timeline",
     brief.timeline || TBC_LABEL,
+    "",
+    "## Budget",
+    brief.budget || TBC_LABEL,
+    "",
+    "## Assumptions & Exclusions",
+    formatList(brief.assumptions_and_exclusions),
+    "",
+    "## Constraints",
+    formatList(brief.constraints),
     "",
     "## Responsibilities",
     formatList(brief.responsibilities),
@@ -55,10 +63,21 @@ export function formatBriefAsText(
     "## Dependencies",
     formatList(brief.dependencies),
     "",
+    "## Risks",
+    formatList(brief.risks),
+    "",
+    "## Acceptance Criteria",
+    formatList(brief.acceptance_criteria),
+    "",
     "## Open Questions",
     formatList(
       questions && questions.length > 0
-        ? questions.map((q) => `[${q.priority.toUpperCase()}] ${q.question}`)
+        ? questions.map(
+            (q) =>
+              `[${q.priority.toUpperCase()} | ${q.status.toUpperCase()}] ${q.question}${
+                q.client_answer ? ` -> Answer: ${q.client_answer}` : ""
+              }`
+          )
         : brief.open_questions
     ),
     "",
@@ -70,7 +89,12 @@ export function formatBriefAsText(
     sections.push("", "## Deliverables Checklist");
     deliverables.forEach((d) => {
       const check = d.completed ? "[x]" : "[ ]";
-      const status = d.status === "confirmed" ? "Confirmed" : "Suggested (TBC)";
+      const status =
+        d.status === "confirmed"
+          ? "Confirmed"
+          : d.status === "optional_recommendation"
+            ? "Optional recommendation"
+            : "To be confirmed";
       sections.push(`- ${check} ${d.name} (${status}) — ${d.description}`);
     });
   }
@@ -85,7 +109,9 @@ export function formatQuestionsAsText(questions: ClarificationQuestion[]): strin
   return questions
     .map(
       (q, idx) =>
-        `${idx + 1}. [${q.priority.toUpperCase()}] ${q.question}\n   Reason: ${q.reason}`
+        `${idx + 1}. [${q.priority.toUpperCase()} | ${q.status.toUpperCase()}] ${q.question}\n   Reason: ${q.reason}\n   Impact if unanswered: ${q.impact_if_unanswered}${
+          q.client_answer ? `\n   Client Answer: ${q.client_answer}` : ""
+        }`
     )
     .join("\n\n");
 }
@@ -95,21 +121,25 @@ export function formatDeliverablesAsText(deliverables: Deliverable[]): string {
     return "No deliverables recorded.";
   }
   const confirmed = deliverables.filter((d) => d.status === "confirmed");
-  const suggested = deliverables.filter((d) => d.status !== "confirmed");
+  const tbc = deliverables.filter(
+    (d) => d.status === "to_be_confirmed" || d.status === "suggested_tbc" || d.status === "pending_clarification"
+  );
+  const optional = deliverables.filter((d) => d.status === "optional_recommendation");
 
   const lines: string[] = [];
   if (confirmed.length > 0) {
-    lines.push("Explicitly Requested Deliverables:");
-    confirmed.forEach((d) => {
-      lines.push(`- [${d.completed ? "x" : " "}] ${d.name} — ${d.description}`);
-    });
+    lines.push("Confirmed Deliverables:");
+    confirmed.forEach((d) => lines.push(`- [${d.completed ? "x" : " "}] ${d.name} — ${d.description}`));
   }
-  if (suggested.length > 0) {
+  if (tbc.length > 0) {
     if (lines.length > 0) lines.push("");
-    lines.push("Suggested Deliverables (To be confirmed):");
-    suggested.forEach((d) => {
-      lines.push(`- [${d.completed ? "x" : " "}] ${d.name} — ${d.description}`);
-    });
+    lines.push("To Be Confirmed Deliverables:");
+    tbc.forEach((d) => lines.push(`- [${d.completed ? "x" : " "}] ${d.name} — ${d.description}`));
+  }
+  if (optional.length > 0) {
+    if (lines.length > 0) lines.push("");
+    lines.push("Optional Recommendations:");
+    optional.forEach((d) => lines.push(`- [${d.completed ? "x" : " "}] ${d.name} — ${d.description}`));
   }
   return lines.join("\n");
 }

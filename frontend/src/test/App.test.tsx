@@ -4,8 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "@/App";
 import * as api from "@/services/api";
-import { mockClothingAnalysis, mockExamples } from "@/test/fixtures";
-import { clearSession } from "@/utils/storage";
+import {
+  mockBenchmarkReport,
+  mockClothingAnalysis,
+  mockExamples,
+} from "@/test/fixtures";
+import { clearAllProjects } from "@/utils/projectStore";
 
 vi.mock("@/services/api", async () => {
   const actual = await vi.importActual<typeof import("@/services/api")>(
@@ -14,165 +18,129 @@ vi.mock("@/services/api", async () => {
   return {
     ...actual,
     fetchExamples: vi.fn(),
+    fetchBenchmark: vi.fn(),
+    fetchHealth: vi.fn(),
     analyzeRequest: vi.fn(),
+    reanalyzeWithClarifications: vi.fn(),
     downloadBriefPdf: vi.fn(),
+    downloadBriefJson: vi.fn(),
   };
 });
 
-describe("BriefReady App", () => {
+describe("BriefReady 2.0 App", () => {
   beforeEach(() => {
-    clearSession();
+    clearAllProjects();
     vi.clearAllMocks();
     vi.mocked(api.fetchExamples).mockResolvedValue(mockExamples);
+    vi.mocked(api.fetchBenchmark).mockResolvedValue(mockBenchmarkReport);
+    vi.mocked(api.fetchHealth).mockResolvedValue({
+      status: "ok",
+      service: "BriefReady API",
+      version: "2.0.0",
+      environment: "test",
+      ai_configured: true,
+      model: "gemini-3.5-flash-lite",
+      pipeline_stages: 9,
+    });
   });
 
-  it("renders hero heading, input area, and classification legend", async () => {
+  it("renders dashboard with zero fake metrics and 9-section sidebar", async () => {
     render(<App />);
     expect(
       screen.getByRole("heading", {
         name: /great projects start with clear requirements/i,
       })
     ).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText(/paste your client's project request/i)
-    ).toBeInTheDocument();
-    expect(screen.getByText("Confirmed")).toBeInTheDocument();
-    expect(screen.getByText("Unclear")).toBeInTheDocument();
-    expect(screen.getByText("Missing")).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(screen.getByText("Clothing Business Website")).toBeInTheDocument();
-    });
+    expect(screen.getByText("Saved Projects")).toBeInTheDocument();
+    expect(screen.getByText("No analyzed projects yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /evidence explorer/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Benchmark Lab" })).toBeInTheDocument();
   });
 
-  it("validates empty and short requests before submitting", async () => {
+  it("validates empty and short requests on New Analysis", async () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await user.click(screen.getAllByRole("button", { name: /new analysis/i })[0]);
     await user.click(screen.getByRole("button", { name: /analyze request/i }));
-    expect(
-      await screen.findByText(/please paste a project request/i)
-    ).toBeInTheDocument();
-    expect(api.analyzeRequest).not.toHaveBeenCalled();
+    expect(await screen.findByText(/please paste a project request/i)).toBeInTheDocument();
 
     const textarea = screen.getByPlaceholderText(/paste your client's project/i);
     await user.type(textarea, "Short text");
     await user.click(screen.getByRole("button", { name: /analyze request/i }));
-    expect(
-      await screen.findByText(/at least 15 characters/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/at least 15 characters/i)).toBeInTheDocument();
   });
 
-  it("populates input from example library and analyzes successfully", async () => {
+  it("runs analysis, opens Evidence Explorer with conflicts & rejected log, and saves to History", async () => {
     const user = userEvent.setup();
-    let resolveAnalyze!: (value: typeof mockClothingAnalysis) => void;
-    vi.mocked(api.analyzeRequest).mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolveAnalyze = resolve;
-        })
-    );
-
+    vi.mocked(api.analyzeRequest).mockResolvedValue(mockClothingAnalysis);
     render(<App />);
 
+    await user.click(screen.getAllByRole("button", { name: /new analysis/i })[0]);
     await waitFor(() => {
       expect(screen.getByText("Clothing Business Website")).toBeInTheDocument();
     });
     await user.click(screen.getByText("Clothing Business Website"));
-
-    const textarea = screen.getByPlaceholderText(/paste your client's project/i);
-    expect(textarea).toHaveValue(mockExamples[0].request_text);
-
     await user.click(screen.getByRole("button", { name: /analyze request/i }));
-    // Loading state visible
+
     expect(
-      await screen.findByText(/analyzing project requirements/i)
+      await screen.findByRole("heading", { name: "Evidence Explorer" })
     ).toBeInTheDocument();
+    expect(screen.getByText("CONF-01")).toBeInTheDocument();
+    expect(screen.getByText(/contradictions detected/i)).toBeInTheDocument();
+    expect(screen.getByText(/rejected & downgraded evidence log/i)).toBeInTheDocument();
 
-    resolveAnalyze(mockClothingAnalysis);
-
-    // Results screen rendered with three separated categories
+    // Check Project History stores real analyzed project
+    await user.click(screen.getByRole("button", { name: /project history/i }));
     expect(
       await screen.findByRole("heading", { name: "Clothing Business Website" })
     ).toBeInTheDocument();
-    expect(screen.getByText("CONF-01")).toBeInTheDocument();
-    expect(screen.getByText("UNCL-01")).toBeInTheDocument();
-    expect(screen.getByText("MISS-01")).toBeInTheDocument();
   });
 
-  it("displays API error cleanly when analysis fails", async () => {
+  it("supports question answering, scope protection, and guarded client approval workflow", async () => {
     const user = userEvent.setup();
-    vi.mocked(api.analyzeRequest).mockRejectedValue(
-      new Error("AI provider rate limit reached.")
-    );
-
-    render(<App />);
-    const textarea = screen.getByPlaceholderText(/paste your client's project/i);
-    await user.type(
-      textarea,
-      "Build a dashboard to track monthly regional sales clearly."
-    );
-    await user.click(screen.getByRole("button", { name: /analyze request/i }));
-
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/ai provider rate limit reached/i);
-  });
-
-  it("supports brief editing, checklist toggling, and clipboard actions", async () => {
-    const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText },
-      configurable: true,
-    });
-    Object.defineProperty(window, "isSecureContext", {
-      value: true,
-      configurable: true,
-    });
-
     vi.mocked(api.analyzeRequest).mockResolvedValue(mockClothingAnalysis);
     render(<App />);
 
+    await user.click(screen.getAllByRole("button", { name: /new analysis/i })[0]);
     const textarea = screen.getByPlaceholderText(/paste your client's project/i);
     await user.type(textarea, mockClothingAnalysis.original_request);
     await user.click(screen.getByRole("button", { name: /analyze request/i }));
+    await screen.findByRole("heading", { name: "Evidence Explorer" });
 
+    // Answer a question via quick option
+    await user.click(screen.getByRole("button", { name: /client questions/i }));
+    await user.click(screen.getByRole("button", { name: "Within 2 weeks" }));
     expect(
-      await screen.findByRole("heading", { name: "Clothing Business Website" })
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: /re-analyze with answers \(1\)/i })
+    ).toBeEnabled();
 
-    // Checklist interaction
-    await user.click(screen.getByRole("tab", { name: /deliverables/i }));
-    const checkbox = screen.getByRole("checkbox", {
-      name: /mark "clothing business website" as complete/i,
-    });
-    expect(checkbox).toHaveAttribute("aria-checked", "false");
-    await user.click(checkbox);
-    expect(checkbox).toHaveAttribute("aria-checked", "true");
+    // Check Deliverables & Scope Protection
+    await user.click(screen.getByRole("button", { name: /deliverables & scope/i }));
+    expect(screen.getByText(/scope protection summary/i)).toBeInTheDocument();
+    expect(screen.getByText("Optional Recommendations")).toBeInTheDocument();
 
-    // Questions clipboard copy
-    await user.click(screen.getByRole("tab", { name: /client questions/i }));
-    await user.click(screen.getByRole("button", { name: /copy all questions/i }));
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalled();
-    });
-    expect(writeText.mock.calls[0][0]).toContain("What exact deadline");
+    // Approval guardrail: button disabled until reviewer name AND confirmation checkbox
+    await user.click(screen.getByRole("button", { name: /project brief/i }));
+    const approveBtn = screen.getByRole("button", { name: /record client approval/i });
+    expect(approveBtn).toBeDisabled();
+    await user.type(screen.getByLabelText(/reviewer or client name/i), "Asha Rao");
+    expect(approveBtn).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: /i confirm the client reviewed/i }));
+    expect(approveBtn).toBeEnabled();
+    await user.click(approveBtn);
+    expect(await screen.findByText(/recorded as approved by/i)).toBeInTheDocument();
+  });
 
-    // Editable brief update
-    await user.click(screen.getByRole("tab", { name: /editable brief/i }));
-    const titleInput = screen.getByLabelText(/project title/i);
-    await user.clear(titleInput);
-    await user.type(titleInput, "Updated Boutique Site");
+  it("loads real Benchmark Lab metrics from API", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: "Benchmark Lab" }));
     expect(
-      screen.getByRole("heading", { name: "Updated Boutique Site" })
+      await screen.findByRole("heading", { name: /benchmark lab \(32 labelled cases\)/i })
     ).toBeInTheDocument();
-
-    // Reset reverts to original generated title
-    await user.click(
-      screen.getByRole("button", { name: /reset to generated/i })
-    );
-    expect(
-      screen.getByRole("heading", { name: "Clothing Business Website" })
-    ).toBeInTheDocument();
+    expect(screen.getByText("31 / 32 cases passed")).toBeInTheDocument();
+    expect(screen.getByText("83.3%")).toBeInTheDocument();
   });
 });

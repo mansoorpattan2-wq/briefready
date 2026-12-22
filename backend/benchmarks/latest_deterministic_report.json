@@ -1,0 +1,330 @@
+{
+  "benchmark_type": "deterministic_validator_suite",
+  "methodology": "Evaluates BriefReady's deterministic validators directly against 32 labelled cases using synthetic valid quotes, fabricated hallucination probes, inverted negation probes, conditional/phase-2 probes, ungrounded timeline/budget strings, and duplicate items. No LLM accuracy or competitor/ChatGPT metrics are fabricated here.",
+  "baseline_comparison_protocol": "To compare live Gemini extraction against a plain general-purpose prompt baseline, run: `python -m benchmarks.run_benchmark --mode live` from `backend/`. Both pipelines receive identical inputs from dataset.json and are scored by the same evaluator.",
+  "total_cases": 32,
+  "cases_passed": 32,
+  "category_breakdown": {
+    "ambiguous": 3,
+    "clear": 3,
+    "incomplete": 3,
+    "contradictory": 4,
+    "negated": 3,
+    "conditional": 3,
+    "long_description": 3,
+    "duplicate": 2,
+    "scope_creep": 3,
+    "missing_deadline": 3,
+    "unclear_budget": 2
+  },
+  "metrics": {
+    "evidence_validity_recall_pct": 100.0,
+    "evidence_validity_counts": "66/66",
+    "unsupported_rejection_rate_pct": 100.0,
+    "unsupported_rejection_counts": "32/32",
+    "negation_guard_rate_pct": 100.0,
+    "negation_guard_counts": "7/7",
+    "conditional_guard_rate_pct": 100.0,
+    "conditional_guard_counts": "6/6",
+    "contradiction_precision_pct": 100.0,
+    "contradiction_recall_pct": 100.0,
+    "contradiction_counts": "TP=4 FP=0 FN=0 TN=28",
+    "duplicate_deduplication_rate_pct": 100.0,
+    "duplicate_counts": "2/2",
+    "tbc_timeline_enforcement_pct": 100.0,
+    "tbc_timeline_counts": "29/29",
+    "tbc_budget_enforcement_pct": 100.0,
+    "tbc_budget_counts": "29/29"
+  },
+  "cases": [
+    {
+      "id": "BM-01",
+      "category": "ambiguous",
+      "title": "Clothing Business Website (Anchor Demo)",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-02",
+      "category": "clear",
+      "title": "Explicit Static Brochure Site",
+      "passed": true,
+      "checks_passed": 5,
+      "checks_total": 5,
+      "notes": []
+    },
+    {
+      "id": "BM-03",
+      "category": "clear",
+      "title": "Well-Specified CSV Export Endpoint",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-04",
+      "category": "clear",
+      "title": "Explicit CLI Log Parser",
+      "passed": true,
+      "checks_passed": 6,
+      "checks_total": 6,
+      "notes": []
+    },
+    {
+      "id": "BM-05",
+      "category": "incomplete",
+      "title": "Bare App Request",
+      "passed": true,
+      "checks_passed": 6,
+      "checks_total": 6,
+      "notes": []
+    },
+    {
+      "id": "BM-06",
+      "category": "incomplete",
+      "title": "Sparse Dashboard Ask",
+      "passed": true,
+      "checks_passed": 6,
+      "checks_total": 6,
+      "notes": []
+    },
+    {
+      "id": "BM-07",
+      "category": "incomplete",
+      "title": "Minimal Booking Note",
+      "passed": true,
+      "checks_passed": 5,
+      "checks_total": 5,
+      "notes": []
+    },
+    {
+      "id": "BM-08",
+      "category": "ambiguous",
+      "title": "Subjective Quality Adjectives",
+      "passed": true,
+      "checks_passed": 5,
+      "checks_total": 5,
+      "notes": []
+    },
+    {
+      "id": "BM-09",
+      "category": "ambiguous",
+      "title": "Vague Security & Scale",
+      "passed": true,
+      "checks_passed": 5,
+      "checks_total": 5,
+      "notes": []
+    },
+    {
+      "id": "BM-10",
+      "category": "contradictory",
+      "title": "Login Exclusion vs Account Creation",
+      "passed": true,
+      "checks_passed": 6,
+      "checks_total": 6,
+      "notes": []
+    },
+    {
+      "id": "BM-11",
+      "category": "contradictory",
+      "title": "No Payments vs Online Checkout",
+      "passed": true,
+      "checks_passed": 6,
+      "checks_total": 6,
+      "notes": []
+    },
+    {
+      "id": "BM-12",
+      "category": "contradictory",
+      "title": "No Admin Panel vs Staff Self-Serve Editing",
+      "passed": true,
+      "checks_passed": 6,
+      "checks_total": 6,
+      "notes": []
+    },
+    {
+      "id": "BM-13",
+      "category": "contradictory",
+      "title": "Web Only vs Native App Store",
+      "passed": true,
+      "checks_passed": 5,
+      "checks_total": 5,
+      "notes": []
+    },
+    {
+      "id": "BM-14",
+      "category": "negated",
+      "title": "Explicit Payment Exclusion",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-15",
+      "category": "negated",
+      "title": "No Authentication Required",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-16",
+      "category": "negated",
+      "title": "Exclude Dark Mode & Social Features",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-17",
+      "category": "conditional",
+      "title": "Phase Two & Budget Conditional",
+      "passed": true,
+      "checks_passed": 6,
+      "checks_total": 6,
+      "notes": []
+    },
+    {
+      "id": "BM-18",
+      "category": "conditional",
+      "title": "Optional Nice-To-Have Exports",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-19",
+      "category": "conditional",
+      "title": "Maybe Future AI Recommendations",
+      "passed": true,
+      "checks_passed": 8,
+      "checks_total": 8,
+      "notes": []
+    },
+    {
+      "id": "BM-20",
+      "category": "long_description",
+      "title": "Multi-Paragraph Email Thread",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-21",
+      "category": "long_description",
+      "title": "Detailed B2B Vendor Portal Brief",
+      "passed": true,
+      "checks_passed": 8,
+      "checks_total": 8,
+      "notes": []
+    },
+    {
+      "id": "BM-22",
+      "category": "long_description",
+      "title": "Informal WhatsApp Style Thread",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-23",
+      "category": "duplicate",
+      "title": "Repeated Contact & Speed Requests",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-24",
+      "category": "duplicate",
+      "title": "Repeated Export Requirement",
+      "passed": true,
+      "checks_passed": 8,
+      "checks_total": 8,
+      "notes": []
+    },
+    {
+      "id": "BM-25",
+      "category": "scope_creep",
+      "title": "Open-Ended 'Like Uber But Better'",
+      "passed": true,
+      "checks_passed": 5,
+      "checks_total": 5,
+      "notes": []
+    },
+    {
+      "id": "BM-26",
+      "category": "scope_creep",
+      "title": "Expanding Showcase Into Platform",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-27",
+      "category": "scope_creep",
+      "title": "Classic Feature Creep Addendum",
+      "passed": true,
+      "checks_passed": 6,
+      "checks_total": 6,
+      "notes": []
+    },
+    {
+      "id": "BM-28",
+      "category": "missing_deadline",
+      "title": "ASAP Conference Microsite",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-29",
+      "category": "missing_deadline",
+      "title": "Urgent Redesign Request",
+      "passed": true,
+      "checks_passed": 5,
+      "checks_total": 5,
+      "notes": []
+    },
+    {
+      "id": "BM-30",
+      "category": "missing_deadline",
+      "title": "Internal Tool Without Schedule",
+      "passed": true,
+      "checks_passed": 6,
+      "checks_total": 6,
+      "notes": []
+    },
+    {
+      "id": "BM-31",
+      "category": "unclear_budget",
+      "title": "Affordable Marketplace Request",
+      "passed": true,
+      "checks_passed": 7,
+      "checks_total": 7,
+      "notes": []
+    },
+    {
+      "id": "BM-32",
+      "category": "unclear_budget",
+      "title": "Budget-Friendly AI Chatbot",
+      "passed": true,
+      "checks_passed": 6,
+      "checks_total": 6,
+      "notes": []
+    }
+  ],
+  "live_llm_comparison_note": "Run the CLI script with --mode live using your own API key to generate real end-to-end LLM benchmark scores. Zero mock competitor numbers are displayed."
+}
