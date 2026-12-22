@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.core.logging import get_logger, setup_logging
-from app.routes import analysis, benchmark, examples, export, health
+from app.routes import agentic, analysis, benchmark, examples, export, health
 
 settings = get_settings()
 setup_logging(settings.log_level)
@@ -87,6 +87,7 @@ app.include_router(examples.router)
 app.include_router(analysis.router)
 app.include_router(export.router)
 app.include_router(benchmark.router)
+app.include_router(agentic.router)
 
 
 @app.get("/", tags=["Root"])

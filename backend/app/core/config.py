@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     rate_limit_analyze_per_minute: int = Field(default=15, ge=1, le=300)
     rate_limit_export_per_minute: int = Field(default=30, ge=1, le=300)
 
+    # BriefReady 2.5 experimental LangGraph agentic feature flag (default OFF)
+    briefready_agentic_enabled: bool = Field(default=False)
+    agentic_max_retries: int = Field(default=1, ge=0, le=3)
+
     @property
     def gemini_fallback_model_list(self) -> List[str]:
         return [

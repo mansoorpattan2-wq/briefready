@@ -27,6 +27,7 @@ async def health_check(settings: Settings = Depends(get_settings)) -> dict:
             "pdf_export": True,
             "json_export": True,
             "rate_limiting": True,
+            "agentic_stage1_experimental": settings.briefready_agentic_enabled,
         },
         "data_persistence_mode": "browser_local_storage",
     }
