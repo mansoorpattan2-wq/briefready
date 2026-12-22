@@ -25,18 +25,20 @@ async def get_agentic_status(settings: Settings = Depends(get_settings)) -> dict
     """Report whether the experimental Stage 1 LangGraph workflow is enabled."""
     return {
         "enabled": settings.briefready_agentic_enabled,
-        "stage": "2.5-stage-1",
+        "stage": "2.5-stage-2",
         "orchestrator": "langgraph",
-        "implemented_agents": ["requirement_agent"],
+        "implemented_agents": [
+            "requirement_agent",
+            "evidence_verification_agent",
+            "clarification_agent",
+        ],
         "deterministic_validators_connected": [
             "evidence_validator",
             "semantic_validator",
+            "contradiction_validator",
             "response_validator._dedupe_key",
         ],
         "future_agents_planned": [
-            "evidence_verification_agent",
-            "ambiguity_contradiction_agent",
-            "clarification_agent",
             "scope_risk_agent",
             "brief_compiler_agent",
         ],

@@ -157,6 +157,8 @@ class BriefReadyGraphState(TypedDict, total=False):
     ambiguities: List[str]
     contradictions: List[Contradiction]
     clarification_questions: List[ClarificationQuestion]
+    clarification_mode: str
+    verification_summary: Dict[str, int]
     scope_analysis: Dict[str, Any]
     agent_execution_trace: List[AgentExecutionTraceEntry]
     errors: List[AgentErrorRecord]
@@ -172,19 +174,24 @@ class AgenticRequirementResponse(BaseModel):
     project_id: str
     experimental: bool = True
     workflow_status: str
-    architecture: str = "langgraph_hybrid_stage1"
+    architecture: str = "langgraph_hybrid_stage2"
     project_metadata: ProjectMetadata
     requirements: List[AgentRequirementItem] = Field(default_factory=list)
     rejected_requirements: List[AgentRequirementItem] = Field(default_factory=list)
     unresolved_information: List[UnresolvedInformationItem] = Field(default_factory=list)
     evidence_records: List[EvidenceRecord] = Field(default_factory=list)
     validation_results: List[ValidationResultRecord] = Field(default_factory=list)
+    contradictions: List[Contradiction] = Field(default_factory=list)
+    clarification_questions: List[ClarificationQuestion] = Field(default_factory=list)
+    clarification_mode: str = "not_run"
+    verification_summary: Dict[str, int] = Field(default_factory=dict)
     ambiguities: List[str] = Field(default_factory=list)
     agent_execution_trace: List[AgentExecutionTraceEntry] = Field(default_factory=list)
     errors: List[AgentErrorRecord] = Field(default_factory=list)
     retry_metadata: RetryMetadata = Field(default_factory=RetryMetadata)
     summary: Dict[str, int] = Field(default_factory=dict)
     notice: str = (
-        "Experimental BriefReady 2.5 Stage 1 agentic workflow (Requirement Agent + "
-        "Deterministic Evidence Validation only). Future agents are not enabled in this stage."
+        "Experimental BriefReady 2.5 Stage 2 agentic workflow (Requirement Agent + "
+        "Evidence Verification Agent + Clarification Agent prototype). "
+        "Scope & Brief Compiler agents are reserved for Stage 3."
     )

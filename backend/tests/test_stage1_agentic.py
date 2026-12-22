@@ -6,6 +6,7 @@ no live Gemini calls are required.
 
 import pytest
 
+from app.agents.clarification_agent import RawClarificationPayload
 from app.agents.requirement_agent import (
     RawAgentRequirement,
     RawRequirementAgentPayload,
@@ -47,6 +48,8 @@ class _MockAdapter:
         response_schema,
         temperature: float = 0.0,
     ):
+        if response_schema.__name__ == "RawClarificationPayload":
+            return RawClarificationPayload(questions=[]), "mock-clar-model"
         idx = min(self.calls, len(self._outcomes) - 1)
         self.calls += 1
         outcome = self._outcomes[idx]
@@ -107,7 +110,7 @@ async def test_stage1_normal_extraction_and_offsets():
     assert res.summary["unresolved_count"] == 2
     assert res.requirements[0].source_start == text.find("website for my clothing business")
     assert res.requirements[0].confidence_label == QualitativeConfidence.STRONG_EVIDENCE
-    assert len(res.agent_execution_trace) == 3  # requirement_agent, evidence_validation, structured_result
+    assert len(res.agent_execution_trace) == 4  # requirement_agent, evidence_validation, clarification_agent, structured_result
     assert all(entry.duration_ms >= 0 for entry in res.agent_execution_trace)
 
 
