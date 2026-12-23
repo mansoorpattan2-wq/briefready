@@ -48,6 +48,7 @@ class EvidenceVerificationInput(BaseModel):
     """Typed input for EvidenceVerificationAgent."""
 
     original_text: str
+    extra_evidence_text: str = ""
     requirements: List[AgentRequirementItem] = Field(default_factory=list)
 
 
@@ -108,17 +109,27 @@ class EvidenceVerificationAgent(
                 )
                 continue
 
-            # 2. Verbatim quote check
+            # 2. Verbatim quote check (always prefers original request; allows explicit client answers on re-analysis)
             match = validate_source_phrase(original_text, item.source_quote)
+            in_original = True
+            if not match.is_valid and payload.extra_evidence_text.strip():
+                answer_match = validate_source_phrase(payload.extra_evidence_text, item.source_quote)
+                if answer_match.is_valid:
+                    match = answer_match
+                    in_original = False
             evidence_records.append(
                 EvidenceRecord(
                     requirement_id=item.id,
                     attempted_quote=item.source_quote,
                     verified_quote=match.matched_phrase if match.is_valid else None,
-                    start=match.start if match.is_valid else None,
-                    end=match.end if match.is_valid else None,
+                    start=match.start if (match.is_valid and in_original) else None,
+                    end=match.end if (match.is_valid and in_original) else None,
                     is_valid=match.is_valid,
-                    reason=match.reason,
+                    reason=(
+                        match.reason
+                        if in_original
+                        else f"Verified from explicit client clarification answer: {match.reason}"
+                    ),
                     validator="evidence_validator",
                 )
             )
@@ -244,12 +255,24 @@ class EvidenceVerificationAgent(
                     update={
                         "classification": final_cls,
                         "source_quote": match.matched_phrase,
-                        "source_start": match.start,
-                        "source_end": match.end,
+                        "source_start": match.start if in_original else None,
+                        "source_end": match.end if in_original else None,
                         "polarity": final_polarity,
                         "confidence_label": conf_label,
-                        "validation_status": validation_status,
-                        "validation_reason": "; ".join(reasons) if reasons else match.reason,
+                        "validation_status": (
+                            validation_status
+                            if in_original
+                            else "verified_from_client_answer"
+                        ),
+                        "validation_reason": (
+                            "; ".join(reasons)
+                            if reasons
+                            else (
+                                match.reason
+                                if in_original
+                                else "Verified from explicit client clarification answer."
+                            )
+                        ),
                         "is_conditional": is_cond,
                         "is_deferred": is_def,
                     }

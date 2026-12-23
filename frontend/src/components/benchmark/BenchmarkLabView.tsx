@@ -11,11 +11,16 @@ import {
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { Card } from "@/components/common/Card";
-import { fetchBenchmark, getApiErrorMessage } from "@/services/api";
-import type { BenchmarkReport } from "@/types/api";
+import {
+  fetchAgenticBenchmark,
+  fetchBenchmark,
+  getApiErrorMessage,
+} from "@/services/api";
+import type { AgenticBenchmarkReport, BenchmarkReport } from "@/types/api";
 
 export function BenchmarkLabView() {
   const [report, setReport] = useState<BenchmarkReport | null>(null);
+  const [agenticReport, setAgenticReport] = useState<AgenticBenchmarkReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,8 +28,12 @@ export function BenchmarkLabView() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchBenchmark();
-      setReport(data);
+      const [det, ag] = await Promise.all([
+        fetchBenchmark(),
+        fetchAgenticBenchmark().catch(() => null),
+      ]);
+      setReport(det);
+      setAgenticReport(ag);
     } catch (err) {
       setError(getApiErrorMessage(err));
     } finally {
@@ -153,6 +162,41 @@ export function BenchmarkLabView() {
           </Badge>
         ))}
       </div>
+
+      {/* Separate Round 2 Agentic Benchmark Section */}
+      {agenticReport && (
+        <Card className="p-5 space-y-4 border-accent-violet/35">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-text-primary">
+                Separate Agentic Workflow Benchmark (Round 2 Scenarios A–C + Negation)
+              </h2>
+              <p className="text-xs text-text-secondary mt-0.5">
+                {agenticReport.dataset} · {agenticReport.methodology}
+              </p>
+            </div>
+            <Badge variant="confirmed">
+              {agenticReport.cases_passed} / {agenticReport.total_cases} passed
+            </Badge>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {agenticReport.cases.map((ac) => (
+              <div
+                key={ac.id}
+                className="rounded-xl border border-border-subtle bg-bg-secondary/70 p-3 text-xs space-y-1"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-accent-violet">{ac.id}</span>
+                  <Badge variant={ac.passed ? "confirmed" : "missing"}>
+                    {ac.passed ? "PASS" : "FAIL"}
+                  </Badge>
+                </div>
+                <p className="font-medium text-text-primary">{ac.name}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {/* Case-by-case results table */}
       <Card className="overflow-hidden">

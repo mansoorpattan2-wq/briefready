@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Toaster, toast } from "sonner";
 
+import { AgentControlCenter } from "@/components/agentic/AgentControlCenter";
 import { BenchmarkLabView } from "@/components/benchmark/BenchmarkLabView";
 import { DeliverablesChecklist } from "@/components/checklist/DeliverablesChecklist";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
@@ -23,16 +24,47 @@ import {
   analyzeRequest,
   downloadBriefJson,
   downloadBriefPdf,
+  fetchAgenticStatus,
   fetchExamples,
   getApiErrorMessage,
   reanalyzeWithClarifications,
+  runAgenticAnalysis,
+  runAgenticClarification,
 } from "@/services/api";
-import type { ExampleRequestItem, PdfExportPayload } from "@/types/api";
+import type {
+  AgenticStatusResponse,
+  ExampleRequestItem,
+  PdfExportPayload,
+} from "@/types/api";
 import { copyToClipboard } from "@/utils/clipboard";
 import { formatBriefAsText } from "@/utils/formatters";
 
 const ANCHOR_DEMO_TEXT =
   "Build a modern website for my clothing business quickly. It should have product details and allow customers to contact me.";
+
+const ROUND2_SCENARIOS = [
+  {
+    id: "scenario-a",
+    label: "Scenario A · College Platform",
+    name: "CampusConnect Portal",
+    client: "Demo College",
+    text: "Build an online platform for a college. Students should register and access courses. Admins should manage the platform. Include payments and reports. It should be fast, secure and mobile-friendly.",
+  },
+  {
+    id: "scenario-b",
+    label: "Scenario B · Offline vs Cloud Conflict",
+    name: "FieldSync Conflict Demo",
+    client: "Demo Operations",
+    text: "The application must work completely offline. All user actions must also synchronize instantly with the cloud.",
+  },
+  {
+    id: "scenario-c",
+    label: "Scenario C · Conditional Phase 2",
+    name: "Phased Web & Mobile App",
+    client: "Demo Startup",
+    text: "Mobile application is required for Phase 2 if the initial web platform succeeds.",
+  },
+];
 
 function NoProjectPrompt({ onStartNew }: { onStartNew: () => void }) {
   return (
@@ -59,6 +91,12 @@ function BriefReadyShell() {
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingJson, setIsExportingJson] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+  const [projectName, setProjectName] = useState("");
+  const [clientName, setClientName] = useState("");
+  const [projectContext, setProjectContext] = useState("");
+  const [agenticStatus, setAgenticStatus] = useState<AgenticStatusResponse | null>(null);
+  const [useExperimentalAgentic, setUseExperimentalAgentic] = useState(false);
+  const reanalyzeInFlightRef = useRef(false);
 
   useEffect(() => {
     let mounted = true;
@@ -68,6 +106,13 @@ function BriefReadyShell() {
       })
       .catch(() => {
         // Silently degrade if backend isn't reachable yet
+      });
+    fetchAgenticStatus()
+      .then((status) => {
+        if (mounted) setAgenticStatus(status);
+      })
+      .catch(() => {
+        // Keep agenticStatus null safely
       });
     return () => {
       mounted = false;
@@ -99,7 +144,26 @@ function BriefReadyShell() {
       setIsAnalyzing(true);
       setAnalyzeError(null);
       try {
+        if (useExperimentalAgentic && agenticStatus?.enabled) {
+          const agRes = await runAgenticAnalysis({
+            project_request: text,
+            project_name: projectName.trim() || undefined,
+            client_name: clientName.trim() || undefined,
+            project_context: projectContext.trim() || undefined,
+          });
+          ws.addNewAgenticAnalysis(agRes);
+          setActiveView("agents");
+          toast.success(
+            `3-Agent run complete: ${agRes.summary.confirmed_count ?? 0} confirmed, ${agRes.summary.rejected_count ?? 0} rejected, ${agRes.summary.questions_count ?? 0} questions`
+          );
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
         const result = await analyzeRequest(text);
+        if (projectName.trim()) {
+          result.project_title = projectName.trim();
+          result.brief.title = projectName.trim();
+        }
         ws.addNewAnalysis(result);
         setActiveView("evidence");
         toast.success(
@@ -117,12 +181,73 @@ function BriefReadyShell() {
         setIsAnalyzing(false);
       }
     },
-    [ws]
+    [ws, useExperimentalAgentic, agenticStatus, projectName, clientName, projectContext]
   );
 
   const handleReanalyzeWithAnswers = useCallback(async () => {
-    if (!ws.activeProject) return;
-    const answered = ws.activeProject.questions
+    if (!ws.activeProject || reanalyzeInFlightRef.current) return;
+
+    const activeProject = ws.activeProject;
+    const activeAgentic = activeProject.agenticResult;
+
+    if (activeAgentic) {
+      const responses = activeProject.questions
+        .filter(
+          (q) =>
+            (q.status === "answered" && Boolean(q.client_answer?.trim())) ||
+            q.status === "unknown" ||
+            q.status === "deferred" ||
+            q.status === "skipped"
+        )
+        .map((q) => ({
+          question_id: q.id,
+          question_text: q.question,
+          status: q.status,
+          answer:
+            q.status === "answered" ? q.client_answer!.trim() : null,
+          related_requirement_id: q.related_requirement_id ?? null,
+        }));
+
+      if (responses.length === 0) return;
+
+      reanalyzeInFlightRef.current = true;
+      setIsReanalyzing(true);
+      try {
+        const updated = await runAgenticClarification({
+          project_id: activeAgentic.project_id,
+          original_request: activeProject.analysis.original_request,
+          project_name:
+            activeAgentic.project_metadata.project_name ?? undefined,
+          client_name:
+            activeAgentic.project_metadata.client_name ??
+            activeProject.clientName ??
+            undefined,
+          project_context:
+            activeAgentic.project_metadata.project_context ??
+            activeProject.projectContext ??
+            undefined,
+          responses,
+          previous_version: activeAgentic.project_metadata.analysis_version,
+          previous_audit_trail:
+            activeProject.auditTrail.length >= activeAgentic.audit_trail.length
+              ? activeProject.auditTrail
+              : activeAgentic.audit_trail,
+        });
+        ws.replaceActiveWithAgenticReanalysis(updated);
+        setActiveView("agents");
+        toast.success(
+          `3-Agent re-analysis complete (v${updated.project_metadata.analysis_version}) with ${responses.length} response(s). Original request preserved.`
+        );
+      } catch (err) {
+        toast.error(getApiErrorMessage(err));
+      } finally {
+        reanalyzeInFlightRef.current = false;
+        setIsReanalyzing(false);
+      }
+      return;
+    }
+
+    const answered = activeProject.questions
       .filter((q) => q.status === "answered" && q.client_answer?.trim())
       .map((q) => ({
         question_id: q.id,
@@ -132,12 +257,13 @@ function BriefReadyShell() {
       }));
     if (answered.length === 0) return;
 
+    reanalyzeInFlightRef.current = true;
     setIsReanalyzing(true);
     try {
       const updated = await reanalyzeWithClarifications(
-        ws.activeProject.analysis.original_request,
+        activeProject.analysis.original_request,
         answered,
-        ws.activeProject.analysis.analysis_id
+        activeProject.analysis.analysis_id
       );
       ws.replaceActiveWithReanalysis(updated);
       setActiveView("evidence");
@@ -147,6 +273,7 @@ function BriefReadyShell() {
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
+      reanalyzeInFlightRef.current = false;
       setIsReanalyzing(false);
     }
   }, [ws]);
@@ -226,14 +353,79 @@ function BriefReadyShell() {
 
           {activeView === "new-analysis" && (
             <div className="space-y-6 animate-fade-in">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary">
-                  New Requirement Analysis
-                </h1>
-                <p className="text-sm text-text-secondary mt-1">
-                  Paste an informal client message, email thread, or project brief.
-                  BriefReady validates every claim against the verbatim original text.
-                </p>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary">
+                    New Project Analysis
+                  </h1>
+                  <p className="text-sm text-text-secondary mt-1">
+                    Create a project, paste informal client requirements, and validate every
+                    claim against the verbatim original text.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 rounded-xl border border-border-subtle bg-bg-card px-3 py-2 text-xs text-text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={useExperimentalAgentic && Boolean(agenticStatus?.enabled)}
+                    disabled={!agenticStatus?.enabled}
+                    onChange={(e) => setUseExperimentalAgentic(e.target.checked)}
+                    className="rounded border-border-subtle"
+                  />
+                  <span>
+                    Experimental 3-Agent Mode{" "}
+                    {agenticStatus?.enabled ? "(Ready)" : "(Flag Off on Server)"}
+                  </span>
+                </label>
+              </div>
+
+              {/* Project Metadata (Optional) */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <input
+                  type="text"
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  placeholder="Project name (optional)"
+                  aria-label="Project name"
+                  className="rounded-xl border border-border-subtle bg-bg-card px-3.5 py-2 text-sm text-text-primary placeholder:text-text-secondary/60 focus:border-accent-cyan/70 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  placeholder="Client / organization (optional)"
+                  aria-label="Client or organization name"
+                  className="rounded-xl border border-border-subtle bg-bg-card px-3.5 py-2 text-sm text-text-primary placeholder:text-text-secondary/60 focus:border-accent-cyan/70 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={projectContext}
+                  onChange={(e) => setProjectContext(e.target.value)}
+                  placeholder="Optional project context (e.g., discovery call)"
+                  aria-label="Optional project context"
+                  className="rounded-xl border border-border-subtle bg-bg-card px-3.5 py-2 text-sm text-text-primary placeholder:text-text-secondary/60 focus:border-accent-cyan/70 focus:outline-none"
+                />
+              </div>
+
+              {/* Round 2 Demo Scenarios quick bar */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+                  Round 2 Demo Scenarios:
+                </span>
+                {ROUND2_SCENARIOS.map((sc) => (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    onClick={() => {
+                      setProjectName(sc.name);
+                      setClientName(sc.client);
+                      setSelectedExampleText(sc.text);
+                      setAnalyzeError(null);
+                    }}
+                    className="rounded-lg border border-accent-violet/35 bg-accent-violet/10 px-2.5 py-1 text-[11px] font-semibold text-accent-violet hover:bg-accent-violet/20 transition-colors"
+                  >
+                    {sc.label}
+                  </button>
+                ))}
               </div>
 
               {isAnalyzing ? (
@@ -268,6 +460,18 @@ function BriefReadyShell() {
             </div>
           )}
 
+          {activeView === "agents" && (
+            <AgentControlCenter
+              agenticStatus={agenticStatus}
+              agenticResult={active?.agenticResult ?? null}
+              isRunning={isAnalyzing}
+              onStartNewAnalysis={() => setActiveView("new-analysis")}
+              onOpenEvidence={() => setActiveView("evidence")}
+              onOpenQuestions={() => setActiveView("questions")}
+              onOpenBrief={() => setActiveView("brief")}
+            />
+          )}
+
           {activeView === "evidence" &&
             (active ? (
               <EvidenceExplorer analysis={active.analysis} />
@@ -282,6 +486,7 @@ function BriefReadyShell() {
               ) : (
                 <QuestionsPanel
                   questions={active.questions}
+                  allowNonAnswerStatuses={Boolean(active.agenticResult)}
                   onAddQuestion={(text, priority, reason) => {
                     ws.addQuestion(text, priority, reason);
                     toast.success("Question added");

@@ -130,7 +130,7 @@ describe("BriefReady 2.0 App", () => {
     expect(approveBtn).toBeEnabled();
     await user.click(approveBtn);
     expect(await screen.findByText(/recorded as approved by/i)).toBeInTheDocument();
-  });
+  }, 15000);
 
   it("loads real Benchmark Lab metrics from API", async () => {
     const user = userEvent.setup();

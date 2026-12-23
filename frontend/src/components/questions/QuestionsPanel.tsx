@@ -30,6 +30,7 @@ interface QuestionsPanelProps {
   onDeleteQuestion: (id: string) => void;
   onReanalyzeWithAnswers: () => Promise<void>;
   isReanalyzing: boolean;
+  allowNonAnswerStatuses?: boolean;
   onSelectRelatedId?: (id: string) => void;
 }
 
@@ -40,6 +41,7 @@ export function QuestionsPanel({
   onDeleteQuestion,
   onReanalyzeWithAnswers,
   isReanalyzing,
+  allowNonAnswerStatuses = false,
   onSelectRelatedId,
 }: QuestionsPanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -51,7 +53,18 @@ export function QuestionsPanel({
   const answeredCount = questions.filter(
     (q) => q.status === "answered" && q.client_answer?.trim()
   ).length;
-  const openCount = questions.length - answeredCount;
+  const submittableCount = allowNonAnswerStatuses
+    ? questions.filter(
+        (q) =>
+          (q.status === "answered" && Boolean(q.client_answer?.trim())) ||
+          q.status === "unknown" ||
+          q.status === "deferred" ||
+          q.status === "skipped"
+      ).length
+    : answeredCount;
+  const unresolvedCount = questions.filter(
+    (q) => q.status !== "answered"
+  ).length;
   const criticalCount = questions.filter((q) => q.priority === "critical").length;
 
   const handleAdd = (e: React.FormEvent) => {
@@ -75,7 +88,7 @@ export function QuestionsPanel({
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Badge variant="critical">{criticalCount} Critical</Badge>
-            <Badge variant="unclear">{openCount} Open</Badge>
+            <Badge variant="unclear">{unresolvedCount} Unresolved</Badge>
             <Badge variant="confirmed">{answeredCount} Answered</Badge>
           </div>
         </div>
@@ -95,11 +108,13 @@ export function QuestionsPanel({
           <Button
             size="sm"
             loading={isReanalyzing}
-            disabled={answeredCount === 0 || isReanalyzing}
+            disabled={submittableCount === 0 || isReanalyzing}
             onClick={onReanalyzeWithAnswers}
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Re-Analyze with Answers ({answeredCount})
+            {allowNonAnswerStatuses
+              ? `Re-Analyze with Responses (${submittableCount})`
+              : `Re-Analyze with Answers (${answeredCount})`}
           </Button>
         </div>
       </div>
@@ -132,14 +147,24 @@ export function QuestionsPanel({
                       <Badge variant={q.priority} className="uppercase">
                         {q.priority}
                       </Badge>
-                      <Badge variant={isAnswered ? "confirmed" : "neutral"}>
+                      <Badge
+                        variant={
+                          isAnswered
+                            ? "confirmed"
+                            : q.status === "deferred"
+                              ? "violet"
+                              : q.status === "unknown"
+                                ? "missing"
+                                : "neutral"
+                        }
+                      >
                         {isAnswered ? (
                           <>
                             <CheckCircle2 className="h-3 w-3" />
                             Answered
                           </>
                         ) : (
-                          "Open"
+                          q.status.toUpperCase()
                         )}
                       </Badge>
                       {q.related_requirement_id && (
@@ -252,7 +277,7 @@ export function QuestionsPanel({
                   </div>
                 </div>
 
-                {/* Record client answer */}
+                {/* Record client answer or mark Unknown / Deferred / Skipped */}
                 <div className="flex flex-col gap-2 border-t border-border-subtle/70 pt-3 sm:flex-row sm:items-center">
                   <input
                     type="text"
@@ -267,18 +292,47 @@ export function QuestionsPanel({
                     aria-label={`Client answer for ${q.id}`}
                     className="flex-1 rounded-xl border border-border-subtle bg-bg-secondary px-3 py-2 text-xs text-text-primary placeholder:text-text-secondary/60 focus:border-accent-cyan/70 focus:outline-none"
                   />
-                  <Button
-                    variant={isAnswered ? "secondary" : "outline"}
-                    size="sm"
-                    onClick={() =>
-                      onUpdateQuestion(q.id, {
-                        status: isAnswered ? "open" : "answered",
-                      })
-                    }
-                    disabled={!q.client_answer?.trim()}
-                  >
-                    {isAnswered ? "Re-open" : "Mark Answered"}
-                  </Button>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button
+                      variant={isAnswered ? "secondary" : "outline"}
+                      size="sm"
+                      onClick={() =>
+                        onUpdateQuestion(q.id, {
+                          status: isAnswered ? "open" : "answered",
+                        })
+                      }
+                      disabled={!q.client_answer?.trim()}
+                    >
+                      {isAnswered ? "Re-open" : "Save Answer"}
+                    </Button>
+                    <Button
+                      variant={q.status === "unknown" ? "danger" : "ghost"}
+                      size="sm"
+                      onClick={() =>
+                        onUpdateQuestion(q.id, { status: "unknown" })
+                      }
+                    >
+                      Unknown
+                    </Button>
+                    <Button
+                      variant={q.status === "deferred" ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() =>
+                        onUpdateQuestion(q.id, { status: "deferred" })
+                      }
+                    >
+                      Defer
+                    </Button>
+                    <Button
+                      variant={q.status === "skipped" ? "secondary" : "ghost"}
+                      size="sm"
+                      onClick={() =>
+                        onUpdateQuestion(q.id, { status: "skipped" })
+                      }
+                    >
+                      Skip
+                    </Button>
+                  </div>
                 </div>
               </Card>
             );

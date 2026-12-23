@@ -77,6 +77,9 @@ class QuestionStatus(str, Enum):
 
     OPEN = "open"
     ANSWERED = "answered"
+    UNKNOWN = "unknown"
+    DEFERRED = "deferred"
+    SKIPPED = "skipped"
 
 
 class ApprovalStatus(str, Enum):

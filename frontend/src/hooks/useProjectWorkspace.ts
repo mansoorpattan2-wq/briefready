@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type {
+  AgenticRequirementResponse,
   AnalysisResponse,
   ApprovalStatus,
   AuditTrailEntry,
@@ -11,6 +12,7 @@ import type {
   ProjectBrief,
   SavedProjectRecord,
 } from "@/types/api";
+import { agenticResponseToAnalysis } from "@/utils/agenticAdapter";
 import {
   clearAllProjects,
   createProjectRecord,
@@ -83,6 +85,73 @@ export function useProjectWorkspace() {
     setHasUnsavedChanges(false);
     return record;
   }, []);
+
+  const addNewAgenticAnalysis = useCallback((agRes: AgenticRequirementResponse) => {
+    const mapped = agenticResponseToAnalysis(agRes);
+    const record: SavedProjectRecord = {
+      ...createProjectRecord(mapped),
+      clientName: agRes.project_metadata.client_name ?? null,
+      projectContext: agRes.project_metadata.project_context ?? null,
+      agenticResult: agRes,
+    };
+    setProjects((prev) => [record, ...prev]);
+    setActiveProjectId(record.id);
+    setHasUnsavedChanges(false);
+    return record;
+  }, []);
+
+  const replaceActiveWithAgenticReanalysis = useCallback(
+    (agRes: AgenticRequirementResponse) => {
+      if (!activeProjectId) {
+        return addNewAgenticAnalysis(agRes);
+      }
+      const mapped = agenticResponseToAnalysis(agRes);
+      setProjects((prev) =>
+        prev.map((p) => {
+          if (p.id !== activeProjectId) return p;
+          const seenKeys = new Set<string>();
+          const mergedTrail: AuditTrailEntry[] = [];
+          for (const entry of [...p.auditTrail, ...agRes.audit_trail]) {
+            const key = `${entry.timestamp}|${entry.actor}|${entry.action}|${entry.detail}`;
+            if (!seenKeys.has(key)) {
+              seenKeys.add(key);
+              mergedTrail.push(entry);
+            }
+          }
+          // Preserve immutable original_request from the existing project record.
+          const immutableOriginal = p.analysis.original_request;
+          const preservedAgentic: AgenticRequirementResponse = {
+            ...agRes,
+            original_request: immutableOriginal,
+            audit_trail: mergedTrail,
+          };
+          return {
+            ...p,
+            title: mapped.project_title,
+            category: mapped.project_category || p.category,
+            clientName:
+              agRes.project_metadata.client_name ?? p.clientName ?? null,
+            projectContext:
+              agRes.project_metadata.project_context ?? p.projectContext ?? null,
+            updatedAt: new Date().toISOString(),
+            approvalStatus: agRes.approval_status,
+            analysis: {
+              ...mapped,
+              original_request: immutableOriginal,
+              audit_trail: mergedTrail,
+            },
+            editedBrief: structuredClone(mapped.brief),
+            deliverables: structuredClone(mapped.deliverables),
+            questions: structuredClone(mapped.questions),
+            auditTrail: mergedTrail,
+            agenticResult: preservedAgentic,
+          };
+        })
+      );
+      setHasUnsavedChanges(false);
+    },
+    [activeProjectId, addNewAgenticAnalysis]
+  );
 
   const replaceActiveWithReanalysis = useCallback(
     (result: AnalysisResponse) => {
@@ -333,7 +402,9 @@ export function useProjectWorkspace() {
     activeProjectId,
     hasUnsavedChanges,
     addNewAnalysis,
+    addNewAgenticAnalysis,
     replaceActiveWithReanalysis,
+    replaceActiveWithAgenticReanalysis,
     selectProject,
     duplicateProject,
     deleteProject,

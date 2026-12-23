@@ -185,7 +185,7 @@ def test_stage2_status_endpoint_lists_three_implemented_agents(client):
     res = client.get("/api/agentic/status")
     assert res.status_code == 200
     body = res.json()
-    assert body["stage"] == "2.5-stage-2"
+    assert body["stage"] == "2.5-round-2"
     assert body["implemented_agents"] == [
         "requirement_agent",
         "evidence_verification_agent",

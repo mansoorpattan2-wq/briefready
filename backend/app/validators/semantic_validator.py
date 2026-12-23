@@ -66,6 +66,7 @@ VAGUE_ADJECTIVE_ONLY = {
     "great",
     "professional",
     "user-friendly",
+    "mobile-friendly",
     "intuitive",
     "easy",
     "simple",

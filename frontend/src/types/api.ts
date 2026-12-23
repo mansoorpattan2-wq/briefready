@@ -17,7 +17,12 @@ export type DeliverableStatus =
   | "suggested_tbc"
   | "pending_clarification";
 
-export type QuestionStatus = "open" | "answered";
+export type QuestionStatus =
+  | "open"
+  | "answered"
+  | "unknown"
+  | "deferred"
+  | "skipped";
 
 export type ApprovalStatus =
   | "draft"
@@ -302,6 +307,8 @@ export interface SavedProjectRecord {
   id: string;
   title: string;
   category: string;
+  clientName?: string | null;
+  projectContext?: string | null;
   createdAt: string;
   updatedAt: string;
   approvalStatus: ApprovalStatus;
@@ -310,6 +317,126 @@ export interface SavedProjectRecord {
   deliverables: Deliverable[];
   questions: ClarificationQuestion[];
   auditTrail: AuditTrailEntry[];
+  agenticResult?: AgenticRequirementResponse | null;
+}
+
+export type AgentRequirementClassification =
+  | "CONFIRMED"
+  | "INFERRED"
+  | "UNCLEAR"
+  | "CONDITIONAL"
+  | "DEFERRED";
+
+export interface AgentRequirementItem {
+  id: string;
+  requirement: string;
+  category: string;
+  classification: AgentRequirementClassification;
+  source_quote?: string | null;
+  source_start?: number | null;
+  source_end?: number | null;
+  polarity: RequirementPolarity;
+  confidence_label: string;
+  validation_status: string;
+  validation_reason?: string | null;
+  is_conditional: boolean;
+  is_deferred: boolean;
+  explanation: string;
+}
+
+export interface AgentEvidenceRecord {
+  requirement_id: string;
+  attempted_quote?: string | null;
+  verified_quote?: string | null;
+  start?: number | null;
+  end?: number | null;
+  is_valid: boolean;
+  reason: string;
+  validator: string;
+}
+
+export interface AgentValidationResult {
+  requirement_id: string;
+  original_classification: AgentRequirementClassification;
+  final_classification: AgentRequirementClassification;
+  passed: boolean;
+  action: string;
+  reasons: string[];
+}
+
+export interface AgentUnresolvedItem {
+  id: string;
+  field: string;
+  category: string;
+  reason: string;
+  priority: string;
+}
+
+export interface AgentExecutionTraceEntry {
+  node: string;
+  agent: string;
+  status: "completed" | "warning" | "failed" | "retried" | string;
+  started_at: string;
+  duration_ms: number;
+  attempt: number;
+  summary: string;
+  error_code?: string | null;
+}
+
+export interface AgenticStatusResponse {
+  enabled: boolean;
+  stage: string;
+  orchestrator: string;
+  implemented_agents: string[];
+  deterministic_validators_connected: string[];
+  future_agents_planned: string[];
+}
+
+export interface AgenticRequirementResponse {
+  project_id: string;
+  original_request: string;
+  experimental: boolean;
+  workflow_status: string;
+  architecture: string;
+  approval_status: ApprovalStatus;
+  project_metadata: {
+    project_title: string;
+    project_name?: string | null;
+    client_name?: string | null;
+    project_context?: string | null;
+    project_category: string;
+    input_length_chars: number;
+    pipeline_mode: string;
+    model_used?: string | null;
+    analysis_version: number;
+  };
+  requirements: AgentRequirementItem[];
+  rejected_requirements: AgentRequirementItem[];
+  unresolved_information: AgentUnresolvedItem[];
+  evidence_records: AgentEvidenceRecord[];
+  validation_results: AgentValidationResult[];
+  contradictions: Contradiction[];
+  clarification_questions: ClarificationQuestion[];
+  clarification_mode: string;
+  verification_summary: Record<string, number>;
+  ambiguities: string[];
+  preliminary_brief?: ProjectBrief | null;
+  agent_execution_trace: AgentExecutionTraceEntry[];
+  audit_trail: AuditTrailEntry[];
+  errors: Array<{ node: string; error_code: string; message: string; retryable: boolean }>;
+  retry_metadata: { max_retries: number; attempts_by_node: Record<string, number> };
+  summary: Record<string, number>;
+  notice: string;
+}
+
+export interface AgenticBenchmarkReport {
+  benchmark_type: string;
+  dataset: string;
+  methodology: string;
+  total_cases: number;
+  cases_passed: number;
+  metrics: Record<string, number | string>;
+  cases: Array<{ id: string; name: string; passed: boolean; summary: Record<string, number> }>;
 }
 
 export const TBC_LABEL = "To be confirmed";

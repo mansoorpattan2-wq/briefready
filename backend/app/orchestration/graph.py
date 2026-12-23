@@ -12,7 +12,8 @@ Future extension points (NOT implemented yet):
 - Brief Compiler Agent
 """
 
-from typing import Dict
+from datetime import datetime, timezone
+from typing import Dict, List, Optional
 import uuid
 
 from langgraph.graph import END, START, StateGraph
@@ -34,7 +35,7 @@ from app.orchestration.state import (
     ProjectMetadata,
     RetryMetadata,
 )
-from app.schemas.requirement import ApprovalStatus, Priority
+from app.schemas.requirement import ApprovalStatus, AuditTrailEntry, Priority
 
 
 def build_stage2_graph(llm_adapter: StructuredLLMAdapter):
@@ -99,16 +100,48 @@ async def run_requirement_agent_workflow(
     original_text: str,
     llm_adapter: StructuredLLMAdapter,
     project_id: str | None = None,
+    project_name: str | None = None,
+    client_name: str | None = None,
+    project_context: str | None = None,
+    clarification_answers: Optional[List[dict]] = None,
+    analysis_version: int = 1,
+    previous_audit_trail: Optional[List[AuditTrailEntry]] = None,
     max_retries: int = 1,
 ) -> AgenticRequirementResponse:
-    """Execute the Stage 2 LangGraph workflow and return a strictly typed response."""
+    """Execute the 3-agent LangGraph workflow and return a strictly typed response."""
     pid = project_id or f"br-ag-{uuid.uuid4().hex[:10]}"
+    answers = clarification_answers or []
     compiled = build_stage2_graph(llm_adapter)
+
+    audit_trail = list(previous_audit_trail or [])
+    audit_trail.append(
+        AuditTrailEntry(
+            timestamp=datetime.now(timezone.utc).isoformat(),
+            actor="system",
+            action="agentic_reanalysis" if answers else "agentic_analysis",
+            detail=(
+                f"v{analysis_version} controlled re-analysis with {len(answers)} clarification response(s)."
+                if answers
+                else f"v{analysis_version} initial 3-agent LangGraph analysis."
+            ),
+        )
+    )
 
     initial_state: BriefReadyGraphState = {
         "project_id": pid,
         "original_text": original_text,
-        "project_metadata": ProjectMetadata(input_length_chars=len(original_text)),
+        "project_name": project_name,
+        "client_name": client_name,
+        "project_context": project_context,
+        "clarification_answers": answers,
+        "analysis_version": analysis_version,
+        "project_metadata": ProjectMetadata(
+            project_name=project_name,
+            client_name=client_name,
+            project_context=project_context,
+            input_length_chars=len(original_text),
+            analysis_version=analysis_version,
+        ),
         "requirements": [],
         "rejected_requirements": [],
         "unresolved_information": [],
@@ -121,8 +154,10 @@ async def run_requirement_agent_workflow(
         "ambiguities": [],
         "scope_analysis": {},
         "agent_execution_trace": [],
+        "audit_trail": audit_trail,
         "errors": [],
         "retry_metadata": RetryMetadata(max_retries=max(0, max_retries)),
+        "preliminary_brief": None,
         "final_brief": None,
         "approval_status": ApprovalStatus.DRAFT,
         "workflow_status": "pending",
@@ -132,8 +167,10 @@ async def run_requirement_agent_workflow(
 
     return AgenticRequirementResponse(
         project_id=pid,
+        original_request=original_text,
         experimental=True,
         workflow_status=final_state.get("workflow_status", "failed"),
+        approval_status=final_state.get("approval_status", ApprovalStatus.AWAITING_CLARIFICATION),
         project_metadata=final_state.get("project_metadata") or ProjectMetadata(),
         requirements=final_state.get("requirements", []),
         rejected_requirements=final_state.get("rejected_requirements", []),
@@ -145,7 +182,9 @@ async def run_requirement_agent_workflow(
         clarification_mode=final_state.get("clarification_mode", "not_run"),
         verification_summary=final_state.get("verification_summary", {}),
         ambiguities=final_state.get("ambiguities", []),
+        preliminary_brief=final_state.get("preliminary_brief"),
         agent_execution_trace=final_state.get("agent_execution_trace", []),
+        audit_trail=final_state.get("audit_trail", audit_trail),
         errors=final_state.get("errors", []),
         retry_metadata=final_state.get("retry_metadata") or RetryMetadata(),
         summary=_compute_summary(final_state),

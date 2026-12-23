@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   BarChart3,
+  Bot,
   CheckSquare,
   FileEdit,
   FilePlus2,
@@ -20,6 +21,7 @@ import { cn } from "@/utils/cn";
 export type AppView =
   | "dashboard"
   | "new-analysis"
+  | "agents"
   | "evidence"
   | "questions"
   | "deliverables"
@@ -50,7 +52,7 @@ export function BriefReadyLogo() {
           Brief<span className="text-accent-cyan">Ready</span>
         </span>
         <span className="text-[9px] font-semibold uppercase tracking-widest text-text-secondary">
-          Intelligence 2.0
+          Intelligence 2.5
         </span>
       </span>
     </span>
@@ -79,6 +81,11 @@ export function AppSidebar({
   }> = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "new-analysis", label: "New Analysis", icon: FilePlus2 },
+    {
+      id: "agents",
+      label: "Agents (3)",
+      icon: Bot,
+    },
     {
       id: "evidence",
       label: "Evidence Explorer",

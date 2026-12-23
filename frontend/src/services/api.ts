@@ -1,12 +1,17 @@
 import axios, { AxiosError } from "axios";
 
 import type {
+  AgenticBenchmarkReport,
+  AgenticRequirementResponse,
+  AgenticStatusResponse,
   AnalysisResponse,
   AnsweredQuestionInput,
+  AuditTrailEntry,
   BenchmarkReport,
   ExampleRequestItem,
   HealthResponse,
   PdfExportPayload,
+  QuestionStatus,
 } from "@/types/api";
 import { extractFilenameFromDisposition } from "@/utils/formatters";
 
@@ -54,6 +59,56 @@ export async function fetchExamples(): Promise<ExampleRequestItem[]> {
 
 export async function fetchBenchmark(): Promise<BenchmarkReport> {
   const { data } = await apiClient.get<BenchmarkReport>("/api/benchmark");
+  return data;
+}
+
+export async function fetchAgenticBenchmark(): Promise<AgenticBenchmarkReport> {
+  const { data } = await apiClient.get<AgenticBenchmarkReport>(
+    "/api/benchmark/agentic"
+  );
+  return data;
+}
+
+export async function fetchAgenticStatus(): Promise<AgenticStatusResponse> {
+  const { data } = await apiClient.get<AgenticStatusResponse>(
+    "/api/agentic/status"
+  );
+  return data;
+}
+
+export async function runAgenticAnalysis(payload: {
+  project_request: string;
+  project_name?: string;
+  client_name?: string;
+  project_context?: string;
+}): Promise<AgenticRequirementResponse> {
+  const { data } = await apiClient.post<AgenticRequirementResponse>(
+    "/api/agentic/analyze/requirements",
+    payload
+  );
+  return data;
+}
+
+export async function runAgenticClarification(payload: {
+  project_id?: string;
+  original_request: string;
+  project_name?: string;
+  client_name?: string;
+  project_context?: string;
+  responses: Array<{
+    question_id: string;
+    question_text: string;
+    status: QuestionStatus;
+    answer?: string | null;
+    related_requirement_id?: string | null;
+  }>;
+  previous_version: number;
+  previous_audit_trail: AuditTrailEntry[];
+}): Promise<AgenticRequirementResponse> {
+  const { data } = await apiClient.post<AgenticRequirementResponse>(
+    "/api/agentic/analyze/clarify",
+    payload
+  );
   return data;
 }
 

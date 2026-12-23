@@ -40,9 +40,9 @@ CONFLICT_RULES: List[Tuple[str, str, str, str]] = [
     ),
     (
         "Offline vs real-time connectivity",
-        r"\b(?:work\s+fully\s+offline|no\s+internet\s+required|offline[\s-]only)\b",
-        r"\b(?:live\s+real[\s-]time\s+sync|real[\s-]time\s+(?:updates|tracking|chat)|cloud[\s-]only)\b",
-        "Must the system operate completely offline, or does it rely on live real-time internet connectivity?",
+        r"\b(?:work\s+(?:fully|completely|entirely)\s+offline|must\s+work\s+offline|no\s+internet\s+required|offline[\s-]only)\b",
+        r"\b(?:live\s+real[\s-]time\s+sync|real[\s-]time\s+(?:updates|tracking|chat|sync)|synchroniz(?:e|es|ing)\s+instantly\s+with\s+(?:the\s+)?cloud|instant(?:ly)?\s+(?:cloud\s+)?sync|cloud[\s-]only)\b",
+        "Must the system operate completely offline, or does it rely on live instant cloud synchronization?",
     ),
 ]
 
